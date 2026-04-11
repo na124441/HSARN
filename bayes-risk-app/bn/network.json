@@ -1,0 +1,15 @@
+{
+  "nodes": [
+    { "id": "B_intact",   "label": "Structural Integrity" },
+    { "id": "B_flood",    "label": "Flood Depth" },
+    { "id": "B_seismic", "label": "Seismic Intensity" },
+    { "id": "R_collapse", "label": "Collapse?" },
+    { "id": "R_entrance", "label": "Entrance Blocked?" }
+  ],
+  "links": [
+    { "source": "B_intact",   "target": "R_collapse" },
+    { "source": "B_flood",    "target": "R_collapse" },
+    { "source": "B_seismic",  "target": "R_collapse" },
+    { "source": "R_collapse", "target": "R_entrance" }
+  ]
+}

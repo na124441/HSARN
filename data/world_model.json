@@ -1,0 +1,27 @@
+{
+    "Nodes": [
+        {
+            "id": "SEISMIC-011",
+            "type": "sensor",
+            "x": 162,
+            "y": 261,
+            "attributes": {
+                "sensor_type": "Seismic Magnitude",
+                "value": 10,
+                "timestamp": "2026-03-14T14:25:09.311Z"
+            }
+        },
+        {
+            "id": "Seismic : 12",
+            "type": "sensor",
+            "x": 666,
+            "y": 531,
+            "attributes": {
+                "sensor_type": "Seismic Magnitude",
+                "value": 13,
+                "timestamp": "2026-03-14T14:55:16.401Z"
+            }
+        }
+    ],
+    "Edges": []
+}

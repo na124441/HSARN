@@ -1,0 +1,4 @@
+neo4j:
+  uri: neo4j://127.0.0.1:7687
+  user: neo4j
+  password: nayant566 # This is a placeholder. Replace with your actual Neo4j password.

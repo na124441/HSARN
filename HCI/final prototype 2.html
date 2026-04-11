@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSARN | Tactical Human Command Interface</title>
+
+    <!-- Modern Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-deep: #080A0C;
+            --panel-bg: rgba(15, 20, 25, 0.85);
+            --panel-border: rgba(79, 135, 135, 0.3);
+            --primary: #4F8787;
+            --success: #5B8C6A;
+            --warning: #B88645;
+            --alert: #992B3A;
+            --text-main: #D1D5DB;
+            --text-muted: #8591A0;
+            --font-heading: 'Orbitron', sans-serif;
+            --font-body: 'Rajdhani', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-ui: 'Inter', sans-serif;
+            --glow-primary: 0 0 15px rgba(79, 135, 135, 0.4);
+        }
+
+        * { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg-deep); color: var(--text-main); font-family: var(--font-body); overflow: hidden; }
+
+        header { height: 60px; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: space-between; padding: 0 30px; border-bottom: 2px solid var(--primary); z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .logo { font-family: var(--font-heading); font-weight: 900; font-size: 20px; letter-spacing: 2px; color: var(--primary); text-shadow: var(--glow-primary); display: flex; align-items: center; gap: 10px; }
+        .status-indicators { display: flex; gap: 20px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+        .time-display { font-family: var(--font-mono); color: var(--primary); font-size: 16px; font-weight: bold; }
+
+        .dashboard-grid { display: flex; height: calc(100vh - 60px); width: 100%; padding: 15px; gap: 15px; }
+        .panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 8px; display: flex; flex-direction: column; backdrop-filter: blur(10px); }
+        .panel-header { padding: 12px 15px; border-bottom: 1px solid var(--panel-border); font-family: var(--font-heading); font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); }
+
+        /* Left Sidebar */
+        .left-sidebar { width: 320px; gap: 15px; }
+        .custom-select { width:100%; padding:10px; background:rgba(0,0,0,0.5); border:1px solid rgba(0,210,255,0.4); border-radius:4px; color:var(--text-main); font-family:var(--font-mono); font-size:13px; }
+        .resource-list { flex: 1; overflow-y: auto; padding: 10px; }
+        .resource-card { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); border-left: 3px solid var(--primary); padding: 10px; border-radius: 4px; margin-bottom: 10px; transition: transform 0.2s; }
+        .res-title { font-family: var(--font-mono); font-weight: bold; font-size: 13px; color: var(--text-main); margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .res-stats { display: flex; gap: 10px; font-size: 10px; color: var(--text-muted); }
+
+        /* Center Panel (Map) */
+        .center-panel { flex: 1; position: relative; }
+        .map-header { padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--primary); background: rgba(0,0,0,0.4); }
+        .map-container { flex: 1; position: relative; overflow: hidden; background: #050b14; }
+        .map-legend { position: absolute; bottom: 20px; right: 20px; background: rgba(10, 15, 25, 0.85); border: 1px solid var(--panel-border); padding: 10px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px; z-index: 100; pointer-events: none; }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        .l-box { width: 10px; height: 10px; border-radius: 2px; }
+
+        /* Right Sidebar */
+        .right-sidebar { width: 340px; gap: 15px; }
+        .action-queue { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .action-item { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); padding: 10px; border-radius: 4px; }
+        .action-item.active { border-color: var(--primary); box-shadow: 0 0 10px rgba(79, 135, 135, 0.2); }
+        .aq-title { font-family: var(--font-mono); font-size: 12px; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .aq-metrics { font-size: 10px; color: var(--text-muted); }
+        .aq-status { font-size: 11px; margin-top: 5px; color: var(--primary); font-family: var(--font-heading); }
+
+        /* Utilities */
+        .btn { padding: 8px 15px; border-radius: 4px; border: 1px solid var(--primary); background: transparent; color: var(--text-main); cursor: pointer; font-family: var(--font-heading); font-size: 11px; transition: 0.2s; }
+        .btn-primary:hover { background: rgba(79, 135, 135, 0.2); }
+        .btn-alert { border-color: var(--alert); color: var(--alert); }
+        .btn-success { border-color: var(--success); color: var(--success); }
+        
+        .global-banner { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); padding: 10px 30px; border-radius: 4px; font-family: var(--font-mono); font-size: 12px; font-weight: bold; z-index: 2000; opacity: 0; transition: 0.3s; pointer-events: none; }
+        .global-banner.active { opacity: 1; transform: translateX(-50%) translateY(10px); }
+        .banner-info { background: rgba(79, 135, 135, 0.9); border: 1px solid #fff; }
+        .banner-warning { background: rgba(184, 134, 69, 0.9); color: #000; }
+        .banner-critical { background: var(--alert); color: #fff; animation: blink 1s infinite; }
+
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Floating Asset List */
+        #worldRegistryPanel { 
+            position: absolute; top: 10px; left: 10px; bottom: 10px; 
+            width: 250px; background: rgba(5, 10, 15, 0.9); 
+            border: 1px solid var(--panel-border); border-radius: 8px; 
+            display: none; flex-direction: column; z-index: 500; 
+            backdrop-filter: blur(10px);
+        }
+
+        /* --- New High-Fidelity Features Styling --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 2000; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: var(--panel-bg); border: 2px solid var(--primary); width: 800px; max-width: 90vw; border-radius: 8px; box-shadow: var(--glow-primary); display: flex; flex-direction: column; overflow: hidden; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .modal-header { background: rgba(0,210,255,0.1); padding: 20px; border-bottom: 1px solid var(--primary); display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 25px; overflow-y: auto; max-height: 70vh; }
+        .modal-footer { padding: 20px; background: rgba(0,0,0,0.5); border-top: 1px solid var(--panel-border); display: flex; justify-content: center; gap: 15px; }
+
+        .layer-card { background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); border-left: 4px solid var(--primary); border-radius: 6px; padding: 15px; margin-bottom: 12px; }
+        .layer-title { font-family: var(--font-heading); font-size: 16px; color: var(--primary); margin-bottom: 5px; }
+        .layer-desc { font-family: var(--font-ui); font-size: 14px; color: var(--text-main); margin-bottom: 8px; line-height: 1.4; }
+        .layer-glass-box { background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); padding: 10px; font-family: var(--font-mono); font-size: 12px; color: #a1a1aa; border-left: 3px solid var(--primary); }
+
+        .camera-feed { width: 100%; height: 400px; background: #000; position: relative; overflow: hidden; border: 2px solid var(--primary); display: flex; justify-content: center; align-items: center; }
+        .camera-static { position: absolute; top:0; left:0; right:0; bottom:0; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.05) 2px, rgba(255,255,255,0.05) 4px); opacity: 0.5; pointer-events: none; }
+
+        /* Engine Processor Styles */
+        .engine-status-tag { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-family: var(--font-mono); }
+        .status-ready { background: rgba(91, 140, 106, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .status-processing { background: rgba(79, 135, 135, 0.2); color: var(--primary); border: 1px solid var(--primary); animation: pulse-glow 1.5s infinite; }
+        
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 5px rgba(79, 135, 135, 0.4); opacity: 1; }
+            50% { box-shadow: 0 0 15px rgba(79, 135, 135, 0.8); opacity: 0.7; }
+            100% { box-shadow: 0 0 5px rgba(79, 135, 135, 0.4); opacity: 1; }
+        }
+
+        .engine-log-box {
+            padding: 10px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            height: 120px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.05);
+            margin: 10px;
+            border-radius: 4px;
+        }
+        .engine-log-entry { margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.02); padding-bottom: 2px; }
+        .engine-log-entry span { color: var(--primary); }
+    </style>
+</head>
+
+<body>
+    <div id="globalBanner" class="global-banner banner-info">SYSTEM INITIALIZED</div>
+
+    <header>
+        <div class="logo"><i class="fa-solid fa-satellite-dish"></i> HSARN COMMAND</div>
+        <div class="status-indicators">
+            <div><i class="fa-solid fa-circle-check"></i> UPLINK STABLE</div>
+            <div style="color:var(--text-main)">STATE: <span id="missionStateLabel" style="color:var(--primary)">PLANNING</span></div>
+        </div>
+        <div class="time-display" id="clock">00:00:00 Z</div>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="panel left-sidebar">
+            <div style="padding: 15px;">
+                <div class="panel-header" style="margin-bottom: 10px; background: none; border: none; padding: 0;">MISSION PROFILE</div>
+                <select id="disasterSelector" class="custom-select" onchange="loadScenario(this.value)">
+                    <option value="" disabled selected>-- Select Scenario --</option>
+                    <option value="earthquake">Earthquake</option>
+                    <option value="flood">Flood</option>
+                    <option value="fire">Wildfire</option>
+                    <option value="hurricane">Hurricane</option>
+                    <option value="tsunami">Tsunami</option>
+                    <option value="chemical_spill">Chemical Spill</option>
+                </select>
+            </div>
+
+            <div class="resource-list">
+                <div class="panel-header" style="background:none; border:none; padding: 0 0 10px 0; display:flex; justify-content:space-between; align-items:center;">
+                    <span>STRATEGIC ASSETS</span>
+                    <button class="btn btn-primary" style="font-size:10px; padding:4px 8px;" onclick="generateAutonomousTasks()">AI TASKING</button>
+                </div>
+                <div id="resource-list"></div>
+            </div>
+
+            <div style="padding: 15px; border-top: 1px solid var(--panel-border);">
+                <button class="btn btn-alert w-100" style="width:100%; margin-bottom:10px;" onclick="triggerEStop()">E-STOP</button>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-primary" style="flex:1" onclick="triggerManual()">MANUAL</button>
+                    <button class="btn btn-success" style="flex:1" onclick="triggerResume()">AUTO</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel center-panel">
+            <div class="map-header">
+                <div style="font-family:var(--font-heading); font-size:14px;">TACTICAL 2D OVERLAY</div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-primary" onclick="openArchitectureModal()"><i class="fa-solid fa-sitemap"></i> SYSTEM ARCHITECTURE</button>
+                    <button class="btn btn-primary" onclick="window.location.reload()"><i class="fa-solid fa-rotate"></i> REFRESH</button>
+                    <button class="btn btn-primary" onclick="toggleWorldRegistry()"><i class="fa-solid fa-list"></i> ASSET LIST</button>
+                </div>
+            </div>
+            <div class="map-container">
+                <iframe id="foliumMapIframe" src="http://localhost:8000/api/v1/map" style="width:100%; height:100%; border:none;"></iframe>
+                
+                <div id="worldRegistryPanel">
+                    <div class="panel-header">ASSET REGISTRY [ <span id="registryCount">0</span> ]</div>
+                    <div style="padding:10px;"><input type="text" placeholder="Search..." oninput="filterRegistry(this.value)" class="custom-select"></div>
+                    <div id="worldRegistryList" style="flex:1; overflow-y:auto; padding:5px;"></div>
+                </div>
+
+                <div class="map-legend">
+                    <div class="legend-item"><div class="l-box" style="background:var(--primary)"></div> Mission Target</div>
+                    <div class="legend-item"><div class="l-box" style="background:var(--warning)"></div> Authority Node</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel right-sidebar">
+            <div class="panel-header">ACTION QUEUE</div>
+            <div class="action-queue" id="actionQueue"></div>
+
+            <div class="panel-header" style="border-top:1px solid var(--panel-border)">
+                <span>ENGINE PROCESSOR</span>
+                <span id="engineStatusTag" class="engine-status-tag status-ready">READY</span>
+            </div>
+            <div id="engineProcessor" class="engine-log-box">
+                <div class="engine-log-entry"><span>[SYS]</span> Engine core standing by.</div>
+            </div>
+            
+            <div class="panel-header" style="border-top:1px solid var(--panel-border)">XAI LOGS</div>
+
+            <div style="padding:15px; font-family:var(--font-mono); font-size:12px; height: 150px; overflow-y:auto;" id="xaiPanel">
+                <div id="xai-reason-text">Awaiting scenario initialization...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals Restoration -->
+    <div class="modal-overlay" id="decisionModal">
+        <div class="modal-content" style="border-color: var(--warning);">
+            <div class="modal-header" style="background: rgba(184, 134, 69, 0.1);">
+                <h2 style="color: var(--warning);"><i class="fa-solid fa-triangle-exclamation"></i> HIGH RISK ACTION APPROVAL</h2>
+            </div>
+            <div class="modal-body">
+                <div style="background: rgba(0,0,0,0.4); padding: 20px; border-left: 4px solid var(--warning);">
+                    <h3 id="modalActionName" style="color:var(--text-main); margin-bottom: 15px;">PROPOSAL: ENTER BUILDING SECTION B3</h3>
+                    <p style="color:var(--text-muted); font-size: 14px;">AI detects structural instability (Risk: 21%) and is awaiting commander approval to proceed through the debris field.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success" onclick="humanDecision('APPROVE')">APPROVE ACTION</button>
+                <button class="btn btn-alert" onclick="humanDecision('ESTOP')">ABORT MISSION</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="architectureModal">
+        <div class="modal-content" style="width: 900px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-microchip"></i> HSARN SYSTEM ARCHITECTURE</h2>
+                <button class="btn btn-primary" onclick="startLiveJourney()"><i class="fa-solid fa-play"></i> START TRACE</button>
+            </div>
+            <div class="modal-body" id="insight-details" style="display:flex; flex-direction:column; gap:10px;">
+                <!-- Layers injected here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeArchitectureModal()">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="uavFeedModal">
+        <div class="modal-content" style="width: 800px;">
+            <div class="modal-header">
+                <h2 id="uavFeedTitle">UAV-04 TACTICAL FEED</h2>
+                <button class="btn btn-alert" onclick="document.getElementById('uavFeedModal').classList.remove('active')">X</button>
+            </div>
+            <div class="modal-body">
+                <div class="camera-feed">
+                    <div class="camera-static"></div>
+                    <div id="uav-feed-text" style="z-index:10; font-family:var(--font-mono); color:var(--primary); text-align:center;">
+                        ESTABLISHING UPLINK...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Core Data ---
+        const disasterData = {
+            tasks: [
+                {disaster:"earthquake", name:"SearchAndRescue", importance:10},
+                {disaster:"earthquake", name:"StructuralAssessment", importance:8},
+                {disaster:"earthquake", name:"DebrisClearance", importance:6},
+                {disaster:"flood", name:"Evacuation", importance:10},
+                {disaster:"flood", name:"WaterMonitoring", importance:7},
+                {disaster:"flood", name:"LogisticsSupport", importance:5},
+                {disaster:"fire", name:"Containment", importance:9},
+                {disaster:"fire", name:"HotspotDetection", importance:8},
+                {disaster:"hurricane", name:"StormSurgeMap", importance:9},
+                {disaster:"tsunami", name:"CoastalEvac", importance:10},
+                {disaster:"chemical_spill", name:"HazmatContainment", importance:10},
+                {disaster:"chemical_spill", name:"AirQualityMonitoring", importance:9},
+                {disaster:"pandemic", name:"TriageSetup", importance:10},
+                {disaster:"mass_casualty", name:"MedicalEvacuation", importance:10}
+            ],
+            resources: [
+                {disaster:"earthquake", type:"UAV-01", model:"Matrice 300", importance:9},
+                {disaster:"earthquake", type:"UGV-SPOT", model:"Boston Dynamics", importance:8},
+                {disaster:"flood", type:"RescueBoat", model:"Zodiac RIB", importance:10},
+                {disaster:"fire", type:"Helicopter", model:"Bell 412", importance:10},
+                {disaster:"fire", type:"UAV-Scanner", model:"Mavic 3E", importance:7},
+                {disaster:"tsunami", type:"Drone-Alpha", model:"Mavic 3T", importance:8},
+                {disaster:"chemical_spill", type:"Robot-Hazmat", model:"Titan-7", importance:10}
+            ],
+            authorities: [
+                {disaster:"earthquake", role:"CivilProtection", agency_id:"CPA-01", importance:10},
+                {disaster:"flood", role:"CoastGuard", agency_id:"CG-07", importance:9},
+                {disaster:"fire", role:"FireDept", agency_id:"FD-01", importance:10}
+            ]
+        };
+
+        const layers = [
+            { id: 1, name: "Layer 1: Sensors", desc: "Ingests raw data from LiDAR, Cameras, and Seismic nodes.", icon: "fa-satellite-dish" },
+            { id: 2, name: "Layer 2: Digital Twin", desc: "Builds a real-time virtual model of the environment.", icon: "fa-globe" },
+            { id: 3, name: "Layer 3: Risk Engine", desc: "Calculates Bayesian risk (R) and confidence (C).", icon: "fa-shield-halved" },
+            { id: 4, name: "Layer 4: Decision", desc: "Determines autonomy level based on mission constraints.", icon: "fa-microchip" },
+            { id: 5, name: "Layer 5: HCI", desc: "Provides the Human Commander with override and oversight.", icon: "fa-desktop" },
+            { id: 6, name: "Layer 6: Execution", desc: "Translates plans into ROS2 robotic movement.", icon: "fa-person-running" },
+            { id: 7, name: "Layer 7: Feedback", desc: "Learning loop for future mission optimization.", icon: "fa-rotate-left" }
+        ];
+
+        let state = 'PLANNING';
+
+        // --- Functions ---
+        function showBanner(msg, type) {
+            const b = document.getElementById('globalBanner');
+            if(!b) return;
+            b.className = `global-banner banner-${type} active`;
+            b.innerHTML = msg;
+            setTimeout(() => b.classList.remove('active'), 3000);
+        }
+
+        // --- Architecture Insight Logic ---
+        function renderInsightModal() {
+            const container = document.getElementById('insight-details');
+            container.innerHTML = layers.map(l => `
+                <div class="layer-card" id="lc-${l.id}">
+                    <div class="layer-title"><i class="fa-solid ${l.icon}"></i> ${l.name}</div>
+                    <div class="layer-desc">${l.desc}</div>
+                    <div class="layer-glass-box" id="gb-${l.id}">STATUS: STANDBY...</div>
+                </div>
+            `).join('');
+        }
+
+        function openArchitectureModal() {
+            renderInsightModal();
+            document.getElementById('architectureModal').classList.add('active');
+        }
+
+        function closeArchitectureModal() {
+            document.getElementById('architectureModal').classList.remove('active');
+            clearInterval(simInterval);
+        }
+
+        let simInterval;
+        function startLiveJourney() {
+            let step = 1;
+            clearInterval(simInterval);
+            simInterval = setInterval(() => {
+                if(step > 7) { clearInterval(simInterval); return; }
+                const card = document.getElementById(`lc-${step}`);
+                const glass = document.getElementById(`gb-${step}`);
+                if(card) card.style.borderColor = 'var(--success)';
+                if(glass) glass.innerHTML = "STATUS: ACTIVE | DATA_FLOW: OPTIMAL";
+                step++;
+            }, 1000);
+        }
+
+        // --- Tactical Feeds ---
+        function openUAVFeed(name) {
+            document.getElementById('uavFeedTitle').innerText = name || "UAV-04 TACTICAL FEED";
+            document.getElementById('uavFeedModal').classList.add('active');
+            document.getElementById('uav-feed-text').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> CONNECTING...';
+            setTimeout(() => {
+                document.getElementById('uav-feed-text').innerHTML = '<i class="fa-solid fa-video"></i> LIVE FEED RESTORED';
+            }, 2000);
+        }
+
+        // --- Decision Management ---
+        function humanDecision(decision) {
+            document.getElementById('decisionModal').classList.remove('active');
+            if(decision === 'APPROVE') {
+                showBanner('ACTION APPROVED. PROCEEDING.', 'success');
+            } else {
+                triggerEStop();
+            }
+        }
+
+        function loadScenario(type) {
+            if(!type) return;
+            showBanner(`LOADING SCENARIO: ${type.toUpperCase()}`, 'info');
+            
+            // Update Tasks
+            const tasks = disasterData.tasks.filter(t => t.disaster === type).sort((a,b) => b.importance - a.importance);
+            const actionContainer = document.getElementById('actionQueue');
+            actionContainer.innerHTML = '';
+            tasks.forEach((t, i) => {
+                const item = document.createElement('div');
+                item.className = `action-item ${i===0 ? 'active' : ''}`;
+                if(i === 1) item.classList.add('pending'); // Mock high-risk proposal
+                
+                item.innerHTML = `
+                    <div class="aq-title"><span>${t.name}</span> <i class="fa-solid ${i===0?'fa-spinner fa-spin': i===1?'fa-lock':'fa-clock'}"></i></div>
+                    <div class="aq-metrics">Priority: ${t.importance}/10</div>
+                    <div class="aq-status">${i===0?'Executing...': i===1?'Pending Approval':'Queued'}</div>
+                `;
+                if(i===1) item.onclick = () => { document.getElementById('decisionModal').classList.add('active'); };
+                actionContainer.appendChild(item);
+            });
+
+            // Update Resources
+            const resources = disasterData.resources.filter(r => r.disaster === type);
+            const resContainer = document.getElementById('resource-list');
+            resContainer.innerHTML = '';
+            resources.forEach(r => {
+                const item = document.createElement('div');
+                item.className = 'resource-card';
+                item.onclick = () => openUAVFeed(r.type);
+                item.innerHTML = `
+                    <div class="res-title"><span>${r.type}</span> <i class="fa-solid fa-wifi" style="color:var(--success)"></i></div>
+                    <div class="res-stats"><span>${r.model}</span> <span>[P:${r.importance}]</span></div>
+                `;
+                resContainer.appendChild(item);
+            });
+
+            updateWorldRegistry(type);
+            document.getElementById('xai-reason-text').innerHTML = `<strong>REASONING:</strong> Mission profile '${type}' loaded. Calibrating risk vectors...`;
+        }
+
+        async function generateAutonomousTasks() {
+            const currentDisaster = document.getElementById('disasterSelector').value;
+            if(!currentDisaster) return showBanner('PLEASE SELECT A SCENARIO FIRST', 'warning');
+            
+            showBanner('INITIALIZING LLM TACTICAL AGENT...', 'info');
+            
+            const resources = disasterData.resources.filter(r => r.disaster === currentDisaster);
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/v1/agent/tasking', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        assets: resources,
+                        scenario: currentDisaster
+                    })
+                });
+
+                logEngine('Parsing request payload...', 'primary');
+                logEngine('Contacting Ollama/Tactical Agent...', 'primary');
+                setEngineStatus('PROCESSING');
+                
+                const data = await response.json();
+                if(data.status === 'success') {
+                    showBanner('AUTONOMOUS PLAN GENERATED', 'success');
+                    logEngine('Autonomous plan received successfully.', 'success');
+                    logEngine(`Generated ${data.tasks.length} tactical tasks.`, 'primary');
+                    setEngineStatus('READY');
+                    renderResourceListWithAI(data.tasks);
+                }
+            } catch (e) {
+                console.error(e);
+                showBanner('AGENT CONNECTION FAILED', 'alert');
+                logEngine('Critical: Agent connection failed.', 'alert');
+                setEngineStatus('READY');
+            }
+        }
+
+        function setEngineStatus(status) {
+            const tag = document.getElementById('engineStatusTag');
+            tag.innerText = status;
+            tag.className = 'engine-status-tag ' + (status === 'READY' ? 'status-ready' : 'status-processing');
+        }
+
+        function logEngine(msg, colorType) {
+            const container = document.getElementById('engineProcessor');
+            const time = new Date().toLocaleTimeString('en-US', {hour12:false});
+            const entry = document.createElement('div');
+            entry.className = 'engine-log-entry';
+            let color = 'var(--primary)';
+            if(colorType === 'success') color = 'var(--success)';
+            if(colorType === 'alert') color = 'var(--alert)';
+            
+            entry.innerHTML = `<span style="color:var(--text-muted)">[${time}]</span> <span style="color:${color}">${msg}</span>`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function renderResourceListWithAI(tasks) {
+            const resContainer = document.getElementById('resource-list');
+            resContainer.innerHTML = '';
+            
+            tasks.forEach(task => {
+                const item = document.createElement('div');
+                item.className = 'resource-card';
+                item.onclick = () => openUAVFeed(task.asset_id);
+                
+                const riskColor = task.risk > 0.3 ? 'var(--alert)' : task.risk > 0.15 ? 'var(--warning)' : 'var(--success)';
+                
+                item.innerHTML = `
+                    <div class="res-title"><span>${task.asset_id}</span> <i class="fa-solid fa-microchip" style="color:var(--primary)"></i></div>
+                    <div style="font-size:11px; color:#fff; margin:5px 0;">TASK: ${task.task}</div>
+                    <div class="res-stats">
+                        <span style="color:${riskColor}">R: ${Math.round(task.risk*100)}%</span>
+                        <span>C: ${Math.round(task.confidence*100)}%</span>
+                    </div>
+                `;
+                resContainer.appendChild(item);
+            });
+        }
+
+        function updateWorldRegistry(type) {
+            const list = document.getElementById('worldRegistryList');
+            const res = disasterData.resources.filter(r => r.disaster === type);
+            const auth = disasterData.authorities.filter(a => a.disaster === type);
+            
+            const all = [...res.map(x=>({...x, kind:'ASSET'})), ...auth.map(x=>({...x, kind:'GOV'}))];
+            document.getElementById('registryCount').innerText = all.length;
+            list.innerHTML = '';
+            all.forEach(a => {
+                const div = document.createElement('div');
+                div.style.padding = '8px';
+                div.style.borderBottom = '1px solid rgba(255,255,255,0.1)';
+                div.innerHTML = `<div style="font-weight:bold">${a.type || a.role}</div><small style="color:#888">${a.kind}</small>`;
+                list.appendChild(div);
+            });
+        }
+
+        function filterRegistry(query) {
+            const q = query.toLowerCase();
+            const list = document.getElementById('worldRegistryList');
+            Array.from(list.children).forEach(c => {
+                c.style.display = c.innerText.toLowerCase().includes(q) ? 'block' : 'none';
+            });
+        }
+
+        function toggleWorldRegistry() {
+            const p = document.getElementById('worldRegistryPanel');
+            p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function triggerEStop() { showBanner('EMERGENCY STOP ENGAGED', 'critical'); state = 'HALT'; }
+        function triggerManual() { showBanner('MANUAL CONTROL ACTIVE', 'warning'); state = 'MANUAL'; }
+        function triggerResume() { showBanner('AUTONOMY RESUMED', 'success'); state = 'AUTO'; }
+
+        // --- Clock ---
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toISOString().substr(11, 8) + ' Z';
+        }, 1000);
+
+        window.onload = () => {
+            const sel = document.getElementById('disasterSelector');
+            sel.value = 'earthquake';
+            loadScenario('earthquake');
+            
+            if (typeof window.electronAPI !== 'undefined') {
+                window.electronAPI.onLogMessage((msg) => showBanner(`UPLINK: ${msg}`, 'info'));
+            }
+        };
+    </script>
+</body>
+</html>

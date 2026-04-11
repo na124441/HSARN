@@ -1,0 +1,28 @@
+fastapi>=0.104.1
+uvicorn>=0.24.0
+python-multipart>=0.0.6
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+loguru>=0.7.2
+neo4j>=5.15.0
+numpy
+scikit-learn
+pandas
+scipy
+matplotlib
+networkx
+python-dotenv>=1.0.0
+shapely
+pyyaml
+confluent-kafka
+laspy
+torch
+typer
+rich
+folium>=0.14.0
+httpx>=0.25.0
+ollama>=0.1.0
+# Add any other specific dependencies your project uses
+# For example, if you have a specific risk assessment library:
+# hsarn-risk-assessment-engine
+# world-model-builder

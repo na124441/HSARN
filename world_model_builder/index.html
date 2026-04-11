@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>World Model Builder & Exporter</title>
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src * data:; connect-src *;">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/three"></script>
+    <script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1/dist/3d-force-graph.min.js"></script>
+    <script src="https://unpkg.com/three-spritetext"></script>
+    <style>
+        :root {
+            /* Professional Dark Mode Palette */
+            --bg-deep: #030507;
+            --panel-bg: rgba(10, 15, 20, 0.65);
+            --panel-border: rgba(79, 135, 135, 0.4);
+            --primary: #4F8787;
+            --primary-light: #70B5B5;
+            --secondary: #992B3A;
+            --accent: #B88645;
+            --success: #5B8C6A;
+            --text-main: #E2E8F0;
+            --text-muted: #8591A0;
+
+            /* Typography */
+            --font-heading: 'Orbitron', sans-serif;
+            --font-body: 'Rajdhani', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-ui: 'Inter', sans-serif;
+
+            /* Advanced Effects */
+            --glow-primary: 0 0 20px rgba(79, 135, 135, 0.3);
+            --glow-success: 0 0 20px rgba(91, 140, 106, 0.3);
+            --glass-blur: blur(16px);
+            --box-shadow-premium: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Dynamic Animated Background Grid */
+        .bg-grid {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(79, 135, 135, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(79, 135, 135, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+            animation: panGrid 40s linear infinite;
+        }
+
+        @keyframes panGrid {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(40px); }
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 40px;
+            background: linear-gradient(180deg, rgba(5,7,10,0.9) 0%, rgba(5,7,10,0.4) 100%);
+            backdrop-filter: var(--glass-blur);
+            border-bottom: 1px solid rgba(79, 135, 135, 0.2);
+            z-index: 20; position: relative;
+        }
+
+        .brand {
+            font-family: var(--font-heading); font-size: 20px; font-weight: 900;
+            color: var(--primary-light); text-shadow: var(--glow-primary);
+            letter-spacing: 3px; display: flex; align-items: center; gap: 12px;
+        }
+        
+        .brand span { color: var(--text-main); font-weight: 500; font-size: 16px; letter-spacing: 1px; }
+
+        .container {
+            display: flex; flex: 1; padding: 30px; gap: 30px;
+            overflow: hidden; z-index: 10;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            display: flex; flex-direction: column;
+            box-shadow: var(--box-shadow-premium);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            font-family: var(--font-heading); font-size: 14px;
+            color: var(--primary-light);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding: 15px 20px; text-transform: uppercase; letter-spacing: 2px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .controls-panel { width: 340px; }
+        .inspector-panel { width: 380px; }
+        
+        .visualization-panel {
+            flex: 1; position: relative;
+            border: 1px solid rgba(79, 135, 135, 0.5);
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.5), var(--glow-primary);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Tactical Overlay */
+        .visualization-panel::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%),
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .btn {
+            width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+            text-transform: uppercase; letter-spacing: 1px;
+            background: rgba(79, 135, 135, 0.1); border: 1px solid var(--primary);
+            color: var(--primary-light); padding: 14px;
+            font-family: var(--font-heading); font-size: 14px; font-weight: 600;
+            cursor: pointer; border-radius: 6px; transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--primary); color: #000;
+            box-shadow: var(--glow-primary); transform: translateY(-2px);
+        }
+
+        .btn:disabled { opacity: 0.3; cursor: not-allowed; border-color: rgba(255,255,255,0.1); color: var(--text-muted); }
+
+        .log-box {
+            flex: 1; padding: 15px; overflow-y: auto;
+            font-family: var(--font-mono); font-size: 12px;
+            background: rgba(0,0,0,0.4);
+        }
+
+        .log-entry { display: flex; gap: 10px; margin-bottom: 8px; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 4px;}
+        .log-time { color: var(--accent); }
+
+        #graph-container {
+            width: 100%; height: 100%;
+            overflow: hidden;
+        }
+
+        .status-bar {
+            position: absolute; bottom: 0; width: 100%;
+            background: rgba(5, 7, 10, 0.7); backdrop-filter: blur(4px);
+            padding: 10px 20px; font-family: var(--font-mono); font-size: 12px;
+            border-top: 1px solid rgba(79, 135, 135, 0.3);
+            display: flex; justify-content: space-between;
+            color: var(--text-muted);
+            pointer-events: none; /* Let clicks pass through to 3D canvas */
+        }
+
+        .status-bar span { color: var(--primary-light); font-weight: 700; margin-left: 5px; }
+
+        .inspector-content { padding: 25px; font-family: var(--font-mono); overflow-y: auto; }
+        
+        .inspector-header {
+            font-family: var(--font-heading); font-size: 18px; color: var(--text-main);
+            margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            letter-spacing: 1px;
+        }
+
+        .no-selection { text-align: center; color: var(--text-muted); font-style: italic; margin-top: 40px; opacity: 0.6; }
+
+        .data-row {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 12px; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .data-label { color: var(--text-muted); font-size: 11px; text-transform: uppercase; margin-top: 2px;}
+        .data-value { color: var(--primary-light); font-weight: 700; font-size: 13px; text-align: right; max-width: 60%; word-break: break-word;}
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(79, 135, 135, 0.4); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+    </style>
+</head>
+
+<body>
+    <!-- Animated Background -->
+    <div class="bg-grid"></div>
+
+    <header class="top-navbar">
+        <div class="brand"><i class="fa-solid fa-globe"></i> HSARN <span>// World Model Builder</span></div>
+        <div style="font-family: var(--font-mono); font-size: 12px; color: var(--success);"><i class="fa-solid fa-link"></i> ENGINE ONLINE</div>
+    </header>
+
+    <div class="container">
+        <div class="panel controls-panel">
+            <div class="panel-header"><i class="fa-solid fa-microchip"></i> Operations Core</div>
+            <div style="padding: 25px;">
+                <button class="btn" id="btn-build-model"><i class="fa-solid fa-hammer"></i> Initialize Build</button>
+                <div style="height: 10px;"></div>
+                <button class="btn" id="btn-export-graph" disabled><i class="fa-solid fa-file-export"></i> Export Topography</button>
+            </div>
+            <div class="panel-header"><i class="fa-solid fa-terminal"></i> Build Logs</div>
+            <div class="log-box" id="process-logs"></div>
+        </div>
+
+        <div class="panel visualization-panel">
+            <div id="graph-container"></div>
+            <div class="status-bar">
+                <div>ACTIVE NODES:<span id="node-count">0</span></div>
+                <div>ESTABLISHED EDGES:<span id="edge-count">0</span></div>
+            </div>
+        </div>
+
+        <div class="panel inspector-panel">
+            <div class="panel-header"><i class="fa-solid fa-magnifying-glass-chart"></i> Data Inspector</div>
+            <div class="inspector-content" id="inspector-content">
+                <div class="no-selection"><i class="fa-solid fa-hand-pointer fa-2x" style="margin-bottom: 15px; display:block;"></i> Select a node in the graph</div>
+            </div>
+        </div>
+    </div>
+    <script src="./renderer.js"></script>
+</body>
+
+</html>

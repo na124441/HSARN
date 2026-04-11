@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Execution Planner – Task Allocation</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    :root{
+        /* keep the colour palette from the original file */
+        --bg-deep:#05070A;--panel-bg:rgba(10,15,25,0.85);
+        --panel-border:rgba(40,199,111,0.3);--primary:#28C76F;
+        --secondary:#00D2FF;--alert:#FF3366;--warning:#FF9F43;
+        --text-main:#E2E8F0;--text-muted:#94A3B8;
+        --font-heading:'Orbitron',sans-serif;--font-body:'Rajdhani',sans-serif;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#05070A;color:var(--text-main);font-family:var(--font-body);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+    .top-navbar{display:flex;justify-content:space-between;align-items:center;padding:15px 40px;background:rgba(5,7,10,.9);border-bottom:1px solid var(--primary);}
+    .brand{font-family:var(--font-heading);font-size:24px;font-weight:700;color:var(--primary);}
+    .container{display:flex;flex:1;gap:20px;padding:20px;overflow:hidden;}
+    .panel{background:var(--panel-bg);backdrop-filter:blur(10px);border:1px solid var(--panel-border);border-radius:8px;display:flex;flex-direction:column;overflow:hidden;}
+    .panel-header{font-family:var(--font-heading);padding:15px;border-bottom:1px solid var(--panel-border);background:rgba(40,199,111,.05);font-size:16px;display:flex;align-items:center;gap:10px;}
+    .allocation{flex:0 0 320px;display:flex;flex-direction:column;}
+    .alloc-box{flex:1;padding:15px;overflow:auto;}
+    .alloc-title{font-weight:bold;margin-bottom:8px;color:var(--secondary);}
+    .item{font-size:13px;margin:4px 0;color:var(--text-muted);}
+    .item span{color:var(--primary);}
+    .command-list{font-family:monospace;background:rgba(0,0,0,.5);padding:8px;margin-top:8px;border-radius:4px;color:#fff;}
+    .command{margin:2px 0;}
+    .action-btns{padding:15px;display:flex;gap:10px;}
+    .btn{flex:1;padding:12px;background:rgba(40,199,111,.05);border:1px solid var(--primary);color:var(--primary);font-family:var(--font-heading);font-weight:bold;border-radius:4px;cursor:pointer;transition:.3s;}
+    .btn:hover{background:rgba(40,199,111,.2);box-shadow:0 0 15px rgba(40,199,111,.5);}
+    .btn-danger{border-color:var(--alert);color:var(--alert);background:rgba(255,51,102,.05);}
+    .btn-danger:hover{background:rgba(255,51,102,.2);box-shadow:0 0 15px rgba(255,51,102,.5);}
+    .log-box{flex:1;padding:15px;overflow-y:auto;font-family:monospace;font-size:12px;color:var(--text-muted);background:rgba(0,0,0,.5);}
+    .log-entry{margin-bottom:8px;padding-bottom:5px;border-bottom:1px dashed rgba(255,255,255,.05);}
+    .log-time{color:var(--secondary);margin-right:5px;}
+    .vis-panel{flex:1;position:relative;}
+    #mapCanvas{width:100%;height:100%;display:block;background:#020305;}
+    .overlay-stats{position:absolute;top:20px;right:20px;background:rgba(0,0,0,.8);border:1px solid var(--panel-border);padding:15px;border-radius:6px;font-family:monospace;}
+    .stat-row{display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;}
+    .stat-val{color:var(--primary);font-weight:bold;}
+    .stat-val.high-risk{color:var(--alert);text-shadow:0 0 8px rgba(255,51,102,.7);}
+</style>
+</head>
+<body>
+
+<header class="top-navbar">
+    <div class="brand"><i class="fa-solid fa-route"></i> Execution Planner (A* + GOAP)</div>
+    <div class="header-stats">
+        <div><i class="fa-solid fa-satellite-dish" style="color:var(--primary)"></i> ROS2 LINK: ACTIVE</div>
+        <div><i class="fa-solid fa-bolt" style="color:var(--warning)"></i> PX4 UPLINK: STANDBY</div>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- ==== 1️⃣ Allocation panels (Human‑Commanded / Human‑Assisted / Autonomous) ==== -->
+    <div class="allocation panel">
+        <div class="panel-header"><i class="fa-solid fa-users"></i> Task Allocation</div>
+
+        <!-- Human‑Commanded -->
+        <div class="alloc-box">
+            <div class="alloc-title">🤝 Human‑Commanded (Top‑third)</div>
+            <div id="cmdHuman"></div>
+        </div>
+
+        <!-- Human‑Assisted -->
+        <div class="alloc-box">
+            <div class="alloc-title">🛠️ Human‑Assisted (Middle‑third)</div>
+            <div id="cmdAssisted"></div>
+        </div>
+
+        <!-- Autonomous -->
+        <div class="alloc-box">
+            <div class="alloc-title">🤖 Autonomous (Bottom‑third)</div>
+            <div id="cmdAuto"></div>
+        </div>
+    </div>
+
+    <!-- ==== 2️⃣ Main Planner UI (unchanged) ==== -->
+    <div class="panel vis-panel">
+        <canvas id="mapCanvas"></canvas>
+
+        <div class="overlay-stats">
+            <div class="stat-row"><span>Path Status:</span><span class="stat-val" id="stat-status">AWAITING COMPUTE</span></div>
+            <div class="stat-row"><span>Total Nodes Expanded:</span><span class="stat-val" id="stat-nodes">0</span></div>
+            <div class="stat-row"><span>Base Traversal Cost:</span><span class="stat-val" id="stat-cost">0.00</span></div>
+            <div class="stat-row" style="margin-top:5px;border-top:1px solid rgba(255,255,255,.1);padding-top:5px;">
+                <span>Max Path Risk:</span><span class="stat-val" id="stat-risk">0.00</span>
+            </div>
+        </div>
+
+        <div class="action-btns">
+            <button class="btn" id="btn-plan"><i class="fa-solid fa-play"></i> Compute Path</button>
+            <button class="btn btn-danger" id="btn-abort"><i class="fa-solid fa-ban"></i> Abort / E‑Stop</button>
+        </div>
+
+        <div class="panel-header"><i class="fa-solid fa-terminal"></i> Tactical Planner Logs</div>
+        <div class="log-box" id="process-logs">
+            <div class="log-entry"><span class="log-time">[SYSTEM]</span> Strategic Planner GOAP Active.</div>
+            <div class="log-entry"><span class="log-time">[GOAP]</span> Macro-goal selected: "Rescue victims in Zone X".</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/* --------------------------------------------------------------
+   1️⃣  Data – you can replace these with real data from the
+       back‑end (REST / WebSocket, etc.)
+   -------------------------------------------------------------- */
+const tasks = [
+    "Map analysis – AI", "Survivor detection – AI", "Route planning – AI",
+    "Enter unstable building – HUMAN", "Resource allocation – SHARED",
+    "Continuous navigation – AI"
+];
+const resources = [
+    "UAV‑01", "UAV‑02", "Ground‑Bot‑01", "Ground‑Bot‑02", "Team‑Alpha", "Team‑Bravo"
+];
+const authorities = [
+    "Commander‑01", "Operator‑01", "Operator‑02", "Supervisor‑01", "Supervisor‑02", "Auditor‑01"
+];
+
+/* --------------------------------------------------------------
+   2️⃣  Split every list into three equal slices (assume length % 3 == 0)
+   -------------------------------------------------------------- */
+function splitIntoThirds(arr){
+    const third = Math.floor(arr.length / 3);
+    return [
+        arr.slice(0, third),            // top‑third
+        arr.slice(third, third*2),      // middle‑third
+        arr.slice(third*2)             // bottom‑third
+    ];
+}
+const [tasksTop, tasksMid, tasksBot]   = splitIntoThirds(tasks);
+const [resTop,   resMid,   resBot]     = splitIntoThirds(resources);
+const [authTop,  authMid,  authBot]    = splitIntoThirds(authorities);
+
+/* --------------------------------------------------------------
+   3️⃣  Action class – groups the three collections
+   -------------------------------------------------------------- */
+class Action{
+    constructor(taskList, resourceList, authorityList){
+        this.tasks      = taskList;
+        this.resources  = resourceList;
+        this.authorities= authorityList;
+    }
+}
+
+/* Build the three Action objects */
+const actionHuman   = new Action(tasksTop,   resTop,   authTop);
+const actionAssist  = new Action(tasksMid,   resMid,   authMid);
+const actionAuto    = new Action(tasksBot,   resBot,   authBot);
+
+/* --------------------------------------------------------------
+   4️⃣  Helper to render a list of items
+   -------------------------------------------------------------- */
+function renderList(container, title, arr, isCommand=false){
+    const titleNode = document.createElement('div');
+    titleNode.className = 'alloc-title';
+    titleNode.textContent = title;
+    container.appendChild(titleNode);
+
+    arr.forEach(item => {
+        const line = document.createElement('div');
+        line.className = isCommand ? 'command' : 'item';
+        line.textContent = item;
+        container.appendChild(line);
+    });
+}
+
+/* --------------------------------------------------------------
+   5️⃣  Populate the three panels
+   -------------------------------------------------------------- */
+function populatePanels(){
+    const humanDiv    = document.getElementById('cmdHuman');
+    const assistDiv   = document.getElementById('cmdAssisted');
+    const autoDiv     = document.getElementById('cmdAuto');
+
+    // ------- Human‑Commanded (just show the lists) ----------
+    renderList(humanDiv, '🗂️  Tasks',   actionHuman.tasks);
+    renderList(humanDiv, '💾 Resources',actionHuman.resources);
+    renderList(humanDiv, '🔑 Authorities',actionHuman.authorities);
+
+    // ------- Human‑Assisted ----------
+    renderList(assistDiv, '🗂️  Tasks',   actionAssist.tasks);
+    renderList(assistDiv, '💾 Resources',actionAssist.resources);
+    renderList(assistDiv, '🔑 Authorities',actionAssist.authorities);
+
+    // ------- Autonomous ----------
+    const autoHeader = document.createElement('div');
+    autoHeader.className='alloc-title';
+    autoHeader.textContent='🤖 Autonomous – Commands to resources';
+    autoDiv.appendChild(autoHeader);
+
+    // Show what we have (tasks/resources/authorities) …
+    renderList(autoDiv, '🗂️  Tasks',   actionAuto.tasks);
+    renderList(autoDiv, '💾 Resources',actionAuto.resources);
+    renderList(autoDiv, '🔑 Authorities',actionAuto.authorities);
+
+    // Generate a simple "command call" for every autonomous resource
+    const cmdBox = document.createElement('div');
+    cmdBox.className = 'command-list';
+    actionAuto.resources.forEach((r,i)=>{
+        // Sample command: MOVE to a random waypoint
+        const wpX = (Math.random()*20+5).toFixed(1);
+        const wpY = (Math.random()*15+5).toFixed(1);
+        const cmd = document.createElement('div');
+        cmd.className='command';
+        cmd.innerHTML = `<i class="fa-solid fa-rocket"></i> SEND <strong>${r}</strong> → MOVE to (${wpX}, ${wpY})`;
+        cmdBox.appendChild(cmd);
+    });
+    autoDiv.appendChild(cmdBox);
+}
+populatePanels();
+
+/* --------------------------------------------------------------
+   6️⃣  (Optional) – the original planner code unchanged.
+   -------------------------------------------------------------- */
+// ----- BEGIN COPY‑PASTE OF THE ORIGINAL EXECUTION‑PLANNER JS -----
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+const logBox = document.getElementById('process-logs');
+
+let lambda = 1.5; // Risk weight
+let eta    = 0.8; // Risk‑inflation factor
+
+document.getElementById('slider-lambda')?.addEventListener('input',e=>{lambda=parseFloat(e.target.value);document.getElementById('val-lambda').innerText=lambda.toFixed(1);});
+document.getElementById('slider-eta')?.addEventListener('input',e=>{eta=parseFloat(e.target.value);document.getElementById('val-eta').innerText=eta.toFixed(1);});
+function resize(){canvas.width=canvas.parentElement.clientWidth;canvas.height=canvas.parentElement.clientHeight;drawMap();}
+window.addEventListener('resize',resize);
+function logEvent(msg){const t=new Date().toLocaleTimeString('en-US',{hour12:false});const d=document.createElement('div');d.className='log-entry';d.innerHTML=`<span class="log-time">[${t}]</span> ${msg}`;logBox.appendChild(d);logBox.scrollTop=logBox.scrollHeight;}
+
+/* ---- Mock World‑Graph ---- */
+const gridSize=30; const cellSize=25;
+let grid=[],startNode={x:2,y:15},goalNode={x:27,y:5},currentPath=[],nodesExpanded=0;
+function initWorldGraph(){
+    grid=[];
+    for(let x=0;x<gridSize;x++){
+        grid[x]=[];
+        for(let y=0;y<20;y++){
+            let risk=0.05;
+            const d1=Math.hypot(x-15,y-8), d2=Math.hypot(x-22,y-12);
+            if(d1<4) risk+= (4-d1)*0.2;
+            if(d2<5) risk+= (5-d2)*0.25;
+            grid[x][y]={x,y,attributes:{risk:Math.min(1,risk)}};
+        }
+    }
+}
+
+/* ---- A* ---- */
+class PQ{constructor(){this.e=[];}empty(){return!this.e.length;}put(i,p){this.e.push({i,p});this.e.sort((a,b)=>a.p-b.p);}get(){return this.e.shift().i;}}
+function heuristic(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function neighbors(n){
+    const dirs=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+    const out=[];
+    for(const d of dirs){
+        const nx=n.x+d[0], ny=n.y+d[1];
+        if(nx>=0 && nx<gridSize && ny>=0 && ny<20) out.push(grid[nx][ny]);
+    }
+    return out;
+}
+function PlanPath(start,goal){
+    nodesExpanded=0;
+    const open=new PQ(); open.put(start,0);
+    const came=new Map(); const cost=new Map();
+    const sk=`${start.x},${start.y}`; came.set(sk,null); cost.set(sk,0);
+    let maxRisk=0;
+    while(!open.empty()){
+        const cur=open.get(); const ck=`${cur.x},${cur.y}`; nodesExpanded++;
+        if(cur.x===goal.x && cur.y===goal.y) break;
+        for(const nb of neighbors(cur)){
+            const nk=`${nb.x},${nb.y}`;
+            const r=nb.attributes.risk;
+            const travel=heuristic(cur,nb);
+            const newc=cost.get(ck)+travel+(lambda*r);
+            if(r>0.8) continue;               // hard obstacle
+            if(!cost.has(nk)||newc<cost.get(nk)){
+                cost.set(nk,newc);
+                const pr=newc+heuristic(nb,goal)*(1+eta*r);
+                open.put(nb,pr);
+                came.set(nk,cur);
+            }
+        }
+    }
+    // reconstruct
+    const path=[]; let cur=goal; let finalCost=0;
+    try{
+        while(cur && (cur.x!==start.x || cur.y!==start.y)){
+            path.push(cur);
+            maxRisk=Math.max(maxRisk,cur.attributes.risk);
+            const ck=`${cur.x},${cur.y}`;
+            cur=came.get(ck);
+            if(!cur) throw'blocked';
+        }
+        path.push(start); path.reverse();
+        finalCost=cost.get(`${goal.x},${goal.y}`)||0;
+        return {path,success:true,maxRisk,finalCost};
+    }catch(e){
+        return {path:[],success:false,maxRisk:1,finalCost:0};
+    }
+}
+
+/* ---- UI actions ---- */
+document.getElementById('btn-plan').addEventListener('click',()=>{
+    logEvent(`Initiating Tactical Planner… [λ=${lambda.toFixed(1)}, η=${eta.toFixed(1)}]`);
+    const res=PlanPath(grid[startNode.x][startNode.y],grid[goalNode.x][goalNode.y]);
+    if(res.success){
+        currentPath=res.path;
+        document.getElementById('stat-status').innerText='OPTIMAL PATH FOUND';
+        document.getElementById('stat-nodes').innerText=nodesExpanded;
+        document.getElementById('stat-cost').innerText=res.finalCost.toFixed(2);
+        const riskEl=document.getElementById('stat-risk');
+        riskEl.innerText=res.maxRisk.toFixed(2);
+        riskEl.className=res.maxRisk>0.5?'stat-val high-risk':'stat-val';
+        logEvent(`Path computed – nodes:${nodesExpanded} cost:${res.finalCost.toFixed(2)}`);
+        translateToROS2(res.path);
+    }else{
+        document.getElementById('stat-status').innerText='PATH BLOCKED';
+        document.getElementById('stat-status').style.color='var(--alert)';
+        logEvent(`<span style="color:var(--alert)">ERROR – no feasible route.</span>`);
+    }
+    drawMap();
+});
+document.getElementById('btn-abort').addEventListener('click',()=>{
+    currentPath=[]; logEvent(`<span style="color:var(--alert)">HUMAN OVERRIDE – ABORT/E‑STOP.</span>`);
+    document.getElementById('stat-status').innerText='ABORTED';
+    document.getElementById('stat-status').style.color='var(--alert)';
+    drawMap();
+});
+function translateToROS2(path){
+    const panel=document.createElement('div');
+    panel.style.position='absolute'; panel.style.bottom='20px'; panel.style.left='20px';
+    panel.style.right='20px'; panel.style.background='rgba(0,0,0,0.9)'; panel.style.border='1px dashed var(--secondary)';
+    panel.style.padding='15px'; panel.style.borderRadius='6px'; panel.style.color='var(--secondary)'; panel.style.fontFamily='var(--font-mono)';
+    panel.innerHTML='<div style="color:white;margin-bottom:10px;">> Exporting way‑points …</div>';
+    document.body.appendChild(panel);
+    let step=Math.max(1,Math.floor(path.length/5));
+    for(let i=0;i<path.length;i+=step){
+        const wp=path[i];
+        setTimeout(()=>{panel.innerHTML+=`<div>[ROS2] Pose {x:${(wp.x*2.5).toFixed(1)},y:${(wp.y*2.5).toFixed(1)},z:0}</div>`;},i*40);
+    }
+    setTimeout(()=>{panel.innerHTML+='<div style="color:var(--primary);margin-top:10px;">> Transmission complete.</div>';logEvent(`Exported ${path.length} way‑points.`);},path.length*40+200);
+}
+
+/* ---- Canvas rendering ---- */
+function drawMap(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const w=canvas.width/gridSize;
+    for(let x=0;x<gridSize;x++) for(let y=0;y<20;y++){
+        const node=grid[x][y];
+        ctx.strokeStyle="rgba(255,255,255,.05)"; ctx.strokeRect(x*w,y*w,w,w);
+        if(node.attributes.risk>0.1){
+            ctx.fillStyle=`rgba(255,51,102,${node.attributes.risk*.8})`;
+            ctx.fillRect(x*w,y*w,w,w);
+        }
+    }
+    // draw path
+    if(currentPath.length){
+        ctx.beginPath(); ctx.strokeStyle="rgba(40,199,111,.9)"; ctx.lineWidth=3;
+        ctx.moveTo(currentPath[0].x*w+w/2,currentPath[0].y*w+w/2);
+        for(let i=1;i<currentPath.length;i++) ctx.lineTo(currentPath[i].x*w+w/2,currentPath[i].y*w+w/2);
+        ctx.stroke();
+        ctx.fillStyle="#fff"; ctx.shadowColor="#28C76F"; ctx.shadowBlur=15;
+        ctx.beginPath(); ctx.arc(currentPath[0].x*w+w/2,currentPath[0].y*w+w/2,5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+    }else{
+        ctx.fillStyle="#00D2FF"; ctx.fillRect(startNode.x*w+2,startNode.y*w+2,w-4,w-4);
+    }
+    // goal
+    ctx.fillStyle="#FF9F43"; ctx.beginPath(); ctx.arc(goalNode.x*w+w/2,goalNode.y*w+w/2,6,0,Math.PI*2); ctx.fill();
+}
+initWorldGraph(); setTimeout(resize,100);
+// ----- END OF ORIGINAL PLANNER CODE -----
+</script>
+</body>
+</html>

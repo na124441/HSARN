@@ -1,0 +1,14 @@
+{
+  "name": "hsarn-autonomy-engine",
+  "version": "1.0.0",
+  "description": "HSARN Autonomous Decision Engine UI",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "HSARN Project",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^29.1.5"
+  }
+}

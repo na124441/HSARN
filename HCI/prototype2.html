@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSARN | Comprehensive Human Command Interface</title>
+
+    <!-- ==== FONTS & ICONS ==== -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <!-- ==== THIRD‑PARTY LIBS ==== -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sigma.js/1.2.1/sigma.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sigma.js/1.2.1/plugins/sigma.parsers.json.min.js"></script>
+
+    <style>
+        /* ==============================================================
+           ROOT & GLOBALS
+           ============================================================== */
+        :root{
+            /* ── CYBERPUNK PALETTE ── */
+            --bg-deep:#05070a;
+            --panel-bg:rgba(10,15,25,.85);
+            --panel-border:rgba(0,210,255,.2);
+            --primary:#00d2ff;
+            --success:#28c76f;
+            --warning:#ff9f43;
+            --alert:#ff3366;
+            --text-main:#e2e8f0;
+            --text-muted:#94a3b8;
+            /* ── TYPO ── */
+            --font-heading:'Orbitron',sans-serif;
+            --font-body:'Rajdhani',sans-serif;
+            --font-mono:'JetBrains Mono',monospace;
+            --font-ui:'Inter',sans-serif;
+            /* ── EFFECTS ── */
+            --glow-primary:0 0 .9375rem rgba(0,210,255,.5);
+            --glow-warning:0 0 .9375rem rgba(255,159,67,.5);
+            --glow-alert:0 0 .9375rem rgba(255,51,102,.5);
+            /* ── BREAKPOINTS ── */
+            --bp-sm:600px;
+            --bp-md:960px;
+            --bp-lg:1280px;
+        }
+
+        /* ── GENERAL RESET ── */
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        html{font-size:16px}
+        body{
+            min-height:100vh;
+            display:flex;
+            flex-direction:column;
+            background:var(--bg-deep);
+            color:var(--text-main);
+            font-family:var(--font-body);
+            overflow:hidden;
+            background-image:
+                linear-gradient(rgba(0,210,255,.03) 1px,transparent 1px),
+                linear-gradient(90deg,rgba(0,210,255,.03) 1px,transparent 1px);
+            background-size:1.875rem 1.875rem;
+        }
+
+        /* ── GLOBAL BANNERS ── */
+        .global-banner{
+            position:fixed;top:0;left:0;right:0;
+            padding:.75rem;
+            text-align:center;
+            font-family:var(--font-heading);
+            font-weight:700;
+            font-size:.875rem;
+            letter-spacing:.125rem;
+            z-index:2000;
+            transform:translateY(-100%);
+            transition:transform .4s ease;
+        }
+        .global-banner.active{transform:translateY(0)}
+        .banner-info{background:rgba(0,210,255,.9);color:#000;box-shadow:var(--glow-primary)}
+        .banner-warning{background:rgba(255,159,67,.9);color:#000;box-shadow:var(--glow-warning)}
+        .banner-critical{background:rgba(255,51,102,.9);color:#fff;box-shadow:var(--glow-alert)}
+
+        /* ── HEADER ── */
+        header{
+            display:flex;justify-content:space-between;align-items:center;
+            padding:.625rem 1.25rem;
+            background:rgba(5,7,10,.9);
+            border-bottom:1px solid var(--primary);
+            box-shadow:0 0 .125rem 1.25rem rgba(0,210,255,.1);
+            height:3.125rem;
+            z-index:100;
+        }
+        .logo{
+            display:flex;align-items:center;gap:.625rem;
+            font-family:var(--font-heading);
+            font-size:1.125rem;
+            font-weight:900;
+            color:var(--primary);
+            text-shadow:var(--glow-primary);
+        }
+        .status-indicators{
+            display:flex;gap:.9375rem;
+            font-family:var(--font-mono);
+            font-size:.75rem;
+            color:var(--success);
+            align-items:center;
+        }
+        .time-display{
+            font-family:var(--font-heading);
+            font-size:1rem;
+            letter-spacing:.125rem;
+        }
+
+        /* ── MAIN GRID ── */
+        .dashboard-grid{
+            flex:1;
+            display:grid;
+            grid-template-columns:0.85fr 1.3fr 0.85fr;
+            grid-template-rows:minmax(250px,1fr) auto;
+            grid-template-areas:
+                "left-sidebar center-map right-sidebar"
+                "left-sidebar center-world right-sidebar";
+            gap:.75rem;
+            padding:.75rem;
+            overflow:hidden;
+        }
+
+        /* ── RESPONSIVE BREAKPOINTS ── */
+        @media (max-width:var(--bp-md)){
+            .dashboard-grid{
+                grid-template-columns:1fr;
+                grid-template-rows:auto auto auto auto;
+                grid-template-areas:
+                    "left-sidebar"
+                    "center-map"
+                    "right-sidebar"
+                    "center-world";
+            }
+            .left-sidebar,.right-sidebar{display:none}
+            .sidebar-toggle{display:block}
+        }
+        @media (max-width:var(--bp-sm)){
+            header{flex-direction:column;align-items:stretch;gap:.5rem}
+            .status-indicators{flex-wrap:wrap;justify-content:space-between}
+        }
+
+        /* ── PANEL BASE ── */
+        .panel{
+            background:var(--panel-bg);
+            border:1px solid var(--panel-border);
+            border-radius:.5rem;
+            display:flex;
+            flex-direction:column;
+            overflow:hidden;
+            backdrop-filter:blur(10px);
+        }
+        .panel-header{
+            font-family:var(--font-heading);
+            font-size:.875rem;
+            color:var(--text-main);
+            border-bottom:1px solid var(--panel-border);
+            padding:.5rem .75rem;
+            background:rgba(0,0,0,.1);
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+        }
+
+        /* ── LEFT SIDEBAR ── */
+        .left-sidebar{grid-area:left-sidebar;overflow-y:auto}
+        .override-controls{margin-bottom:.9375rem}
+        .btn{
+            width:100%;padding:.5rem;margin-bottom:.5rem;
+            font-family:var(--font-heading);font-weight:700;font-size:.75rem;
+            border-radius:.25rem;cursor:pointer;display:flex;
+            align-items:center;justify-content:center;gap:.5rem;
+            border:1px solid var(--panel-border);
+            background:rgba(255,255,255,.05);color:var(--text-main);
+            transition:background .3s;
+        }
+        .btn:hover{background:rgba(255,255,255,.1)}
+        .btn-primary{color:var(--primary);border-color:var(--primary);background:rgba(0,210,255,.05)}
+        .btn-primary:hover{background:rgba(0,210,255,.2);box-shadow:var(--glow-primary)}
+        .btn-success{color:var(--success);border-color:var(--success);background:rgba(40,199,111,.05)}
+        .btn-success:hover{background:rgba(40,199,111,.2);box-shadow:0 0 .9375rem rgba(40,199,111,.5)}
+        .btn-alert{color:var(--alert);border-color:var(--alert);background:rgba(255,51,102,.05)}
+        .btn-alert:hover{background:rgba(255,51,102,.2);box-shadow:var(--glow-alert)}
+        .btn-outline{border-style:dashed}
+
+        /* ── RESOURCE LIST ── */
+        .resource-list{flex:1;display:flex;flex-direction:column;gap:.5rem;overflow-y:auto;max-height:25rem}
+        .resource-card{
+            background:rgba(0,0,0,.4);
+            border-left:.1875rem solid var(--primary);
+            padding:.75rem;
+            border-radius:.25rem;
+            cursor:grab;transition:opacity .2s;
+        }
+        .resource-card:active{cursor:grabbing;opacity:.8}
+        .res-title{font-family:var(--font-mono);font-weight:700;font-size:.8125rem;margin-bottom:.25rem;display:flex;justify-content:space-between}
+        .res-stats{display:flex;gap:.625rem;font-size:.6875rem;font-family:var(--font-ui);color:var(--text-muted);margin-bottom:.3125rem}
+        .res-task{font-size:.75rem;color:var(--success);font-family:var(--font-mono)}
+
+        /* ── CENTER MAP PANEL ── */
+        .center-panel{
+            grid-area:center-map;
+            border:1px solid var(--primary);
+            box-shadow:0 0 .9375rem rgba(0,210,255,.1);
+            display:flex;flex-direction:column;overflow:hidden;
+        }
+        .map-header{
+            padding:.9375rem 1.25rem;
+            display:flex;justify-content:space-between;align-items:center;
+            background:rgba(0,0,0,.5);
+            border-bottom:1px solid var(--primary);
+        }
+        .map-header h2{font-size:1.125rem;font-family:var(--font-heading);color:var(--text-main);margin:0}
+        .map-container{
+            flex:1;
+            position:relative;
+            background:radial-gradient(circle at center,rgba(0,210,255,.05)0%,rgba(5,7,10,.9)100%);
+            overflow:hidden;
+        }
+        .map-container canvas{display:block;width:100%;height:100%}
+        .map-legend{
+            position:absolute;
+            bottom:.625rem;right:.625rem;
+            background:rgba(10,15,25,.8);
+            border:1px solid var(--panel-border);
+            padding:.5rem;
+            border-radius:.375rem;
+            font-family:var(--font-mono);
+            font-size:.75rem;
+            color:var(--text-muted);
+            pointer-events:none;
+        }
+        .legend-item{display:flex;align-items:center;gap:.5rem;margin-bottom:.3125rem}
+        .legend-item:last-child{margin-bottom:0}
+        .l-box{width:.75rem;height:.75rem;border-radius:.125rem}
+
+        /* ── RIGHT SIDEBAR ── */
+        .right-sidebar{grid-area:right-sidebar;overflow-y:auto;display:flex;flex-direction:column}
+        .action-queue{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:.75rem;margin-bottom:.9375rem}
+        .action-item{
+            background:rgba(0,0,0,.5);
+            border:1px solid rgba(255,255,255,.1);
+            border-radius:.375rem;
+            padding:.75rem;
+            display:flex;flex-direction:column;gap:.5rem;
+        }
+        .action-item.active{border-color:var(--primary);background:rgba(0,210,255,.05)}
+        .action-item.pending{border-color:var(--warning);border-left:.25rem solid var(--warning);background:rgba(255,159,67,.05)}
+        .action-item.completed{opacity:.5;border-color:var(--success)}
+
+        .aq-title{font-family:var(--font-mono);font-size:.9375rem;font-weight:700;margin-bottom:.5rem;color:var(--text-main);display:flex;justify-content:space-between}
+        .aq-metrics{font-family:var(--font-ui);font-size:.875rem;color:var(--text-muted);display:flex;gap:.9375rem;margin-bottom:.3125rem}
+        .aq-status{font-family:var(--font-mono);font-size:.8125rem;color:var(--primary)}
+        .aq-status.pending-text{color:var(--warning);animation:pulseText 1.5s infinite}
+        @keyframes pulseText{0%,100%{opacity:1}50%{opacity:.5}}
+
+        .xai-detail{font-family:var(--font-mono);font-size:.875rem;color:#cbd5e1;margin-bottom:.625rem;display:flex;justify-content:space-between;border-bottom:1px dashed rgba(255,255,255,.1);padding-bottom:.25rem}
+        .xai-reason{font-family:var(--font-ui);font-size:.9375rem;line-height:1.5;color:var(--text-muted);margin-top:.9375rem}
+
+        /* ── WORLD‑MODEL PANEL (BOTTOM‑CENTER) ── */
+        .world-model-panel{
+            grid-area:center-world;
+            background:var(--panel-bg);
+            border:1px solid var(--panel-border);
+            border-radius:.5rem;
+            display:flex;
+            flex-direction:column;
+            overflow:hidden;
+        }
+        .world-model-panel .panel-header{margin-bottom:.625rem}
+        .world-model-content{
+            flex:1;
+            display:flex;
+            gap:1.25rem;
+            overflow:hidden;
+        }
+        .world-controls-panel,
+        .world-inspector-panel{min-width:12.5rem;max-width:18.75rem;display:flex;flex-direction:column}
+        .world-visualization-panel{flex:1;position:relative;border:1px solid rgba(255,255,255,.05)}
+        #graph-container{width:100%;height:100%}
+        .status-bar{
+            position:absolute;bottom:0;right:0;left:0;
+            background:rgba(0,0,0,.8);
+            padding:.5rem .9375rem;
+            font-family:var(--font-mono);
+            font-size:.75rem;
+            border-top:1px solid var(--panel-border);
+            display:flex;justify-content:space-between;
+        }
+
+        /* ── INSIGHT / ARCHITECTURE MODAL (MERGED) ── */
+        .insight-modal{width:59.375rem;max-height:85vh;border-color:var(--primary)}
+        .insight-header-meta{
+            display:flex;justify-content:space-between;
+            margin-top:15px;padding:10px 15px;
+            background:rgba(0,0,0,.5);
+            border:1px solid var(--panel-border);
+            border-radius:4px;
+            font-family:var(--font-mono);
+            font-size:13px;
+        }
+        .insight-body{
+            height:31.25rem;
+            display:flex;
+            background:radial-gradient(circle at center,rgba(0,210,255,.02)0%,transparent 100%);
+        }
+        .stepper-col{
+            width:20rem;
+            border-right:1px solid var(--panel-border);
+            background:rgba(0,0,0,.3);
+            overflow-y:auto;
+            padding:20px;
+        }
+        .details-col{
+            flex:1;
+            padding:20px;
+            display:flex;
+            flex-direction:column;
+            overflow-y:auto;
+        }
+
+        .stepper-item{
+            display:flex;
+            margin-bottom:20px;
+            cursor:pointer;
+            opacity:.5;
+            transition:.3s;
+            position:relative;
+        }
+        .stepper-item.completed{opacity:.8}
+        .stepper-item.active{opacity:1;transform:translateX(5px)}
+        .stepper-item.warning .step-dot{background:var(--warning);box-shadow:0 0 10px var(--warning),0 0 0 2px var(--warning)}
+        .stepper-item.warning .step-line{background:linear-gradient(to bottom,var(--warning),var(--text-muted))}
+
+        .step-indicator{
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            margin-right:15px;
+        }
+        .step-dot{
+            width:14px;height:14px;
+            border-radius:50%;
+            background:var(--text-muted);
+            border:2px solid #000;
+            box-shadow:0 0 0 2px var(--text-muted);
+            transition:.3s;
+        }
+        .step-line{
+            width:2px;
+            flex:1;
+            background:var(--text-muted);
+            margin-top:5px;
+            margin-bottom:-15px;
+        }
+        .stepper-item.completed .step-dot{
+            background:var(--success);
+            box-shadow:0 0 0 2px var(--success);
+        }
+        .stepper-item.completed .step-line{background:var(--success)}
+        .stepper-item.active .step-dot{
+            background:var(--primary);
+            box-shadow:0 0 10px var(--primary),0 0 0 2px var(--primary);
+            animation:pulseDot 1.5s infinite;
+        }
+        @keyframes pulseDot{0%,100%{opacity:1}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+        .stepper-item.active .step-line{background:linear-gradient(to bottom,var(--primary),var(--text-muted))}
+
+        .step-info{flex:1}
+        .step-title{
+            font-family:var(--font-heading);
+            font-size:14px;
+            font-weight:700;
+            color:var(--text-main);
+            margin-bottom:4px;
+        }
+        .step-status{
+            font-family:var(--font-mono);
+            font-size:11px;
+            color:var(--text-muted);
+        }
+        .stepper-item.completed .step-status{color:var(--success)}
+        .stepper-item.active .step-title{color:var(--primary)}
+        .stepper-item.active .step-status{color:var(--primary)}
+        .stepper-item.active.warning .step-title{color:var(--warning)}
+        .stepper-item.active.warning .step-status{color:var(--warning)}
+
+        .layer-detail-box{
+            display:none;
+            margin-bottom:20px;
+            animation:fadeIn .3s;
+        }
+        .layer-detail-box.active{display:block}
+        .layer-h{
+            font-family:var(--font-heading);
+            font-size:20px;
+            color:var(--primary);
+            margin-bottom:10px;
+            display:flex;
+            align-items:center;
+            gap:10px;
+        }
+        .layer-glass-box{
+            background:rgba(0,0,0,.6);
+            border:1px solid rgba(255,255,255,.1);
+            border-radius:6px;
+            padding:15px;
+            font-family:var(--font-mono);
+            font-size:12px;
+            color:#a1a1aa;
+            border-left:3px solid var(--primary);
+            overflow-y:auto;
+        }
+        .glass-box-log{margin-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.05);padding-bottom:4px}
+        .glass-val{float:right;color:var(--text-main)}
+        .layer-desc-text{
+            font-family:var(--font-ui);
+            font-size:14px;
+            line-height:1.5;
+            color:#cbd5e1;
+            margin-bottom:15px;
+        }
+        .layer-quote{
+            font-style:italic;
+            color:var(--text-muted);
+            padding-left:10px;
+            border-left:2px solid var(--text-muted);
+            margin-bottom:15px;
+            font-size:13px;
+        }
+
+        /* ── MODALS – BOTH HCI & BAYESIAN ── */
+        .modal-overlay{
+            position:fixed;top:0;left:0;width:100%;height:100%;
+            background:rgba(0,0,0,.8);
+            backdrop-filter:blur(5px);
+            display:none;justify-content:center;align-items:center;
+            z-index:1000;
+        }
+        .modal-overlay.active{display:flex}
+        .modal-content{
+            background:var(--panel-bg);
+            border:2px solid var(--warning);
+            width:650px;
+            max-width:90vw;
+            border-radius:8px;
+            box-shadow:var(--glow-warning);
+            display:flex;flex-direction:column;
+            animation:slideIn .3s ease-out forwards;
+        }
+        @keyframes slideIn{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+        .modal-header{
+            background:rgba(255,159,67,.15);
+            padding:20px;
+            text-align:center;
+            border-bottom:1px solid rgba(255,159,67,.3);
+            font-family:var(--font-heading);
+            font-size:20px;
+            color:var(--warning);
+            text-shadow:var(--glow-warning);
+        }
+        .modal-body{padding:30px}
+        .modal-footer{
+            display:flex;gap:15px;
+            padding:20px 30px;
+            background:rgba(0,0,0,.5);
+            border-top:1px solid rgba(255,255,255,.05);
+        }
+        .modal-content.bayesian{
+            width:450px;
+            background:rgba(5,7,10,.95);
+            border:1px solid var(--alert);
+            box-shadow:0 0 30px rgba(255,51,102,.3);
+        }
+
+        /* ── UAV / DRONE FEED MODAL ── */
+        .camera-feed{
+            width:100%;height:18.75rem;
+            background:#000;
+            position:relative;overflow:hidden;
+            border:2px solid var(--primary);
+            box-shadow:0 0 15px rgba(0,210,255,.3);
+            display:flex;justify-content:center;align-items:center;
+            font-family:var(--font-mono);
+            color:var(--primary);
+        }
+        .camera-static{
+            position:absolute;top:0;left:0;right:0;bottom:0;
+            background-image:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.05)2px,rgba(255,255,255,.05)4px);
+            opacity:.5;z-index:2;
+        }
+
+        /* ── ARCHITECTURE MODAL SPECIFICS FROM PROTOTYPE2 ── */
+        .layer-card{
+            background:rgba(0,0,0,.5);
+            border:1px solid rgba(255,255,255,.1);
+            border-left:4px solid var(--primary);
+            border-radius:6px;
+            padding:15px;
+            margin-bottom:12px;
+        }
+        .layer-card.hitl{border-left-color:var(--warning)}
+        .layer-card.infra{border-left-color:var(--success)}
+        .layer-title{
+            font-family:var(--font-heading);
+            font-size:16px;
+            color:var(--primary);
+            margin-bottom:5px;
+            display:flex;align-items:center;gap:10px;
+        }
+        .layer-card.hitl .layer-title{color:var(--warning);text-shadow:var(--glow-warning)}
+        .layer-card.infra .layer-title{color:var(--success);text-shadow:0 0 10px rgba(40,199,111,.5)}
+        .layer-desc{
+            font-family:var(--font-ui);
+            font-size:14px;
+            color:var(--text-main);
+            margin-bottom:8px;
+            line-height:1.4;
+        }
+        .layer-example{
+            font-family:var(--font-mono);
+            font-size:13px;
+            color:var(--text-muted);
+            background:rgba(255,255,255,.05);
+            padding:10px;
+            border-radius:4px;
+            border-left:2px solid rgba(255,255,255,.2);
+        }
+
+        /* ── EMERGENCY FLASH (E‑STOP) ── */
+        @keyframes emergencyFlash{
+            0%{background-color:rgba(255,51,102,0)}
+            50%{background-color:rgba(255,51,102,.4)}
+            100%{background-color:rgba(255,51,102,0)}
+        }
+        .emergency-active{
+            animation:emergencyFlash 1s infinite;
+            border:.3125rem solid var(--alert)!important;
+            pointer-events:none;
+        }
+
+        /* ── HAMBURGER TOGGLE (SMALL SCREENS) ── */
+        .sidebar-toggle{
+            display:none;
+            position:fixed;
+            top:1rem;left:1rem;
+            z-index:1100;
+            background:rgba(0,0,0,.6);
+            border:none;
+            color:var(--primary);
+            font-size:1.5rem;
+            padding:.25rem .5rem;
+            border-radius:.25rem;
+            cursor:pointer;
+        }
+        @media (max-width:var(--bp-md)){
+            .sidebar-toggle{display:block}
+        }
+
+        /* ── CUSTOM SCROLLBARS ── */
+        ::-webkit-scrollbar{width:.375rem}
+        ::-webkit-scrollbar-track{background:rgba(0,0,0,.2)}
+        ::-webkit-scrollbar-thumb{background:var(--primary);border-radius:.1875rem}
+
+        /* ── HELPERS ── */
+        .hidden{display:none}
+    </style>
+</head>
+
+<body>
+    <!-- ---------- GLOBAL BANNER ---------- -->
+    <div id="globalBanner" class="global-banner banner-info">SYSTEM INITIALIZED</div>
+
+    <!-- ---------- HAMBURGER (SMALL SCREENS) ---------- -->
+    <button class="sidebar-toggle" id="toggleSidebars" aria-label="Toggle sidebars"><i class="fa-solid fa-bars"></i></button>
+
+    <!-- ---------- HEADER ---------- -->
+    <header>
+        <div class="logo"><i class="fa-solid fa-satellite-dish"></i> HSARN Command Center</div>
+
+        <div class="status-indicators">
+            <div><i class="fa-solid fa-circle-check"></i> UPLINK STABLE</div>
+            <div><i class="fa-solid fa-network-wired"></i> WEBSOCKET: CONNECTED</div>
+            <div>MISSION STATE:
+                <span id="missionStateLabel" style="color:var(--primary);font-weight:bold;">PLANNING</span>
+            </div>
+            <button class="btn btn-primary"
+                    style="width:auto;padding:.3125rem .75rem;margin:0;font-size:.75rem"
+                    onclick="openArchitectureModal()"><i class="fa-solid fa-sitemap"></i> SYSTEM ARCH</button>
+        </div>
+
+        <div class="time-display" id="clock">00:00:00 Z</div>
+    </header>
+
+    <!-- ---------- MAIN GRID ---------- -->
+    <div class="dashboard-grid">
+
+        <!-- LEFT SIDEBAR --------------------------------------------------- -->
+        <div class="panel left-sidebar">
+            <div style="margin-bottom:20px;">
+                <div class="panel-header">SCENARIO</div>
+                <select id="disasterSelector" class="custom-select"
+                        onchange="loadScenario(this.value)"
+                        style="width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(0,210,255,.4);border-radius:.25rem;color:var(--text-main);font-family:var(--font-mono);font-size:.8125rem;outline:none;cursor:pointer;">
+                    <option value="" disabled selected>-- Select Disaster Profile --</option>
+                    <option value="earthquake">Earthquake</option>
+                    <option value="flood">Flood</option>
+                    <option value="fire">Wildfire</option>
+                    <option value="hurricane">Hurricane</option>
+                    <option value="tornado">Tornado</option>
+                    <option value="tsunami">Tsunami</option>
+                    <option value="landslide">Landslide</option>
+                    <option value="volcanic_eruption">Volcanic Eruption</option>
+                    <option value="chemical_spill">Chemical Spill</option>
+                    <option value="pandemic">Pandemic</option>
+                    <option value="mass_casualty">Mass Casualty</option>
+                    <option value="building_collapse">Building Collapse</option>
+                    <option value="winter_storm">Winter Storm</option>
+                </select>
+            </div>
+
+            <div class="override-controls">
+                <div class="panel-header">MANUAL OVERRIDES</div>
+                <button class="btn btn-alert"   onclick="triggerEStop()"><i class="fa-solid fa-triangle-exclamation"></i> EMERGENCY STOP</button>
+                <button class="btn btn-outline" onclick="triggerManual()"><i class="fa-solid fa-gamepad"></i> MANUAL CONTROL</button>
+                <button class="btn btn-success" onclick="triggerResume()"><i class="fa-solid fa-robot"></i> RESUME AUTO</button>
+            </div>
+
+            <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+                <div class="panel-header">RESOURCE ALLOCATION <i class="fa-solid fa-layer-group" style="color:var(--primary)"></i></div>
+                <div class="resource-list" id="resource-list"><!-- JS fills --></div>
+                <div style="font-size:.75rem;color:var(--text-muted);text-align:center;padding-top:.3125rem;font-family:var(--font-ui);">
+                    * Drag to assign new waypoint targets
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER MAP PANEL ------------------------------------------------ -->
+        <div class="panel center-panel">
+            <div class="map-header">
+                <h2>PROCEDURAL CITY FUSION (GOOGLE 3D BASE)</h2>
+                <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-left:auto;margin-right:20px;align-self:center;">
+                    <i class="fa-solid fa-earth-americas"></i> MAPPING: GOOGLE 3D TILES <span style="margin:0 5px;">|</span>
+                    <i class="fa-solid fa-city" style="color:var(--primary)"></i> PROCEDURAL INJECTION: ACTIVE
+                </div>
+                <div style="display:flex;gap:10px;">
+                    <button class="btn btn-primary" id="btn-regenerate-city" style="width:auto;padding:.5rem .9375rem;margin:0;font-size:.75rem">
+                        <i class="fa-solid fa-shuffle"></i> NEW CITY
+                    </button>
+                    <button class="btn btn-primary" id="btn-generate-risk-path" style="width:auto;padding:.5rem .9375rem;margin:0;background:rgba(40,199,111,.2);border-color:var(--success);">
+                        <i class="fa-solid fa-route"></i> GEN PATH
+                    </button>
+                </div>
+            </div>
+
+            <div class="map-container" id="map-cont">
+                <div id="digitalTwinNetwork" style="width:100%;height:100%"></div>
+
+                <div class="map-legend">
+                    <div style="font-weight:bold;margin-bottom:.25rem;color:var(--primary)">ENVIRONMENT:</div>
+                    <div class="legend-item"><div class="l-box" style="background:rgba(0,210,255,.4)"></div> Commercial</div>
+                    <div class="legend-item"><div class="l-box" style="background:rgba(255,51,102,.4)"></div> Industrial</div>
+                    <div class="legend-item"><div class="l-box" style="background:transparent;border:1px dashed var(--text-muted)"></div> Grid</div>
+                    <div style="margin-top:10px;font-size:10px;border-top:1px solid #333;padding-top:5px;">
+                        <i class="fa-solid fa-mouse"></i> Click & Drag to Rotate<br>
+                        <i class="fa-solid fa-magnifying-glass"></i> Scroll to Zoom
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR --------------------------------------------------- -->
+        <div class="panel right-sidebar">
+            <div style="flex:1;display:flex;flex-direction:column;">
+                <div class="panel-header">ATOMIC ACTION QUEUE</div>
+                <div class="action-queue" id="actionQueue"><!-- JS fills --></div>
+            </div>
+
+            <div>
+                <div class="panel-header">EXPLAINABLE AI (XAI) LOGS</div>
+                <div class="explanation-panel" id="xaiPanel">
+                    <div id="path-xai-panel" style="margin-bottom:20px;display:none;">
+                        <div style="color:var(--success);font-family:var(--font-heading);font-size:12px;margin-bottom:8px;">
+                            <i class="fa-solid fa-brain"></i> RISK‑AUGMENTED ROUTING
+                        </div>
+                        <div style="background:rgba(0,210,255,.05);padding:10px;border-left:2px solid var(--success);font-family:var(--font-mono);font-size:12px;">
+                            <div><strong>Aggr. Risk Score:</strong> <span id="xai-risk-score" style="color:var(--alert)">--</span></div>
+                            <div style="margin-top:8px;color:#aaa;font-style:italic;" id="xai-justification">--</div>
+                        </div>
+                    </div>
+
+                    <div style="font-family:var(--font-mono);color:var(--primary);font-size:13px;margin-bottom:15px;border-bottom:1px solid rgba(0,210,255,.2);padding-bottom:5px;">
+                        LATEST MODEL INFERENCE:
+                    </div>
+                    <div class="xai-detail"><span>Structural Integrity</span> <span style="color:var(--warning)">0.68</span></div>
+                    <div class="xai-detail"><span>Aftershock Intensity</span> <span>0.24 g</span></div>
+                    <div class="xai-detail"><span>Collapse Prob</span> <span style="color:var(--warning)">12%</span></div>
+                    <div class="xai-reason" id="xai-reason-text">
+                        <strong>Reasoning:</strong> Routine perimeter scan ongoing. Metric variances within safe tolerances. AI Confidence is HIGH.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WORLD‑MODEL PANEL (BOTTOM‑CENTER) -------------------------------- -->
+        <div class="panel world-model-panel">
+            <div class="panel-header"><span><i class="fa-solid fa-globe"></i> WORLD MODEL BUILDER</span></div>
+            <div class="world-model-content">
+                <div class="world-controls-panel" style="display:flex;flex-direction:column;">
+                    <div style="padding:.9375rem;">
+                        <button class="btn btn-primary" id="btn-build-model" style="padding:.375rem;font-size:.75rem;">
+                            <i class="fa-solid fa-play"></i> Build Model
+                        </button>
+                        <button class="btn btn-success" id="btn-export-graph" disabled style="padding:.375rem;font-size:.75rem;">
+                            <i class="fa-solid fa-file-export"></i> Export
+                        </button>
+                    </div>
+
+                    <div class="panel-header" style="border-top:1px solid var(--panel-border);font-size:.75rem;padding-top:.3125rem;margin:0 .9375rem;">
+                        <i class="fa-solid fa-server"></i> Logs
+                    </div>
+                    <div class="log-box" id="world-process-logs"
+                         style="flex:1;overflow-y:auto;margin:0 .9375rem;"></div>
+                </div>
+
+                <div class="world-visualization-panel">
+                    <div id="graph-container"></div>
+                    <div class="status-bar">
+                        <div>Nodes: <span id="node-count">0</span></div>
+                        <div>Edges: <span id="edge-count">0</span></div>
+                    </div>
+                </div>
+
+                <div class="world-inspector-panel">
+                    <div class="panel-header" style="font-size:.75rem;margin-bottom:.625rem;">
+                        <i class="fa-solid fa-microscope"></i> Inspector
+                    </div>
+                    <div class="inspector-content" id="inspector-content">
+                        <div class="no-selection">Hover node</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!-- end .dashboard-grid -->
+
+    <!-- ---------- MODAL: DECISION (HUMAN APPROVAL) ---------- -->
+    <div class="modal-overlay" id="decisionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-triangle-exclamation" style="animation:blink 1.5s infinite"></i> HIGH RISK ACTION REQUIRES APPROVAL</h2>
+            </div>
+            <div class="modal-body">
+                <div class="modal-action-title" id="modalActionName">Action: Enter Building B3</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box"><span class="s-label">Estimated Risk</span><span class="s-val">21% <i class="fa-solid fa-circle"></i></span></div>
+                    <div class="stat-box"><span class="s-label">Confidence</span><span class="s-val" style="color:var(--primary);text-shadow:var(--glow-primary)">62% <i class="fa-solid fa-circle"></i></span></div>
+                </div>
+
+                <div style="font-family:var(--font-ui);color:#ddd;font-size:15px;line-height:1.6;background:rgba(255,255,255,.05);padding:15px;border-left:3px solid var(--warning);border-radius:4px;">
+                    <strong>AI Note:</strong> Structural integrity is compromised. Aftershock detected nearby. Collapse probability has spiked to 12%.<br><br>
+                    <span style="color:var(--warning)">I am not fully confident to proceed autonomously.</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success" onclick="humanDecision('APPROVE')"><i class="fa-solid fa-check"></i> APPROVE</button>
+                <button class="btn btn-warning" onclick="humanDecision('REJECT')" style="color:#000;font-weight:900"><i class="fa-solid fa-xmark"></i> REJECT</button>
+                <button class="btn btn-alert" onclick="humanDecision('ESTOP')"><i class="fa-solid fa-power-off"></i> EMERGENCY STOP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ---------- ARCHITECTURE MODAL (SYSTEM INSIGHT) ---------- -->
+    <div class="modal-overlay" id="architectureModal">
+        <div class="modal-content insight-modal">
+            <div class="modal-header" style="background:rgba(0,210,255,.1);border-bottom:1px solid rgba(0,210,255,.3);padding:20px;">
+                <h2 style="font-size:20px;color:var(--primary);text-shadow:var(--glow-primary);display:flex;justify-content:space-between;align-items:center;">
+                    <span><i class="fa-solid fa-microchip"></i> SYSTEM INSIGHT</span>
+                    <button class="btn btn-primary" id="btn-simulate-trace" style="width:auto;padding:.3125rem .75rem;font-size:.75rem;margin:0;"><i class="fa-solid fa-play"></i> SIMULATE TRACE</button>
+                </h2>
+                <div class="insight-header-meta">
+                    <div><i class="fa-solid fa-hashtag" style="color:var(--text-muted)"></i> ID: <span id="trace-node" style="color:var(--primary);font-weight:bold;">#B3-SEC-7</span></div>
+                    <div><i class="fa-solid fa-server" style="color:var(--text-muted)"></i> INFRA: <span style="color:var(--success)">ROS2+Kafka</span></div>
+                    <div><i class="fa-solid fa-shield-halved" style="color:var(--text-muted)"></i> EVAL: <span style="color:var(--warning)">R=0.21</span> | <span style="color:var(--success)">C=62%</span></div>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <div id="insight-stepper" class="stepper-col"><!-- JS injects steps --></div>
+                <div id="insight-details" class="details-col"><!-- JS injects details --></div>
+            </div>
+
+            <div class="modal-footer" style="justify-content:center;background:rgba(5,7,10,1);">
+                <button class="btn btn-outline" style="width:250px;" onclick="closeArchitectureModal()">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ---------- BAYESIAN MODAL ---------- -->
+    <div class="modal-overlay" id="bayesianModal">
+        <div class="modal-content bayesian">
+            <div class="modal-header" style="border-bottom:1px solid var(--alert);padding-bottom:15px;">
+                <h2><i class="fa-solid fa-microchip"></i> BAYESIAN (R, C) ANALYSIS</h2>
+                <button onclick="document.getElementById('bayesianModal').classList.remove('active')" class="btn btn-outline" style="padding:5px 10px;border-color:var(--alert);color:var(--alert)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="font-family:var(--font-mono);font-size:13px;">
+                <div style="color:var(--text-main);margin-bottom:15px;">
+                    <strong>NODE ID:</strong> <span id="bayes-node-id" style="color:var(--primary)">--</span><br>
+                    <strong>STATUS:</strong> <span style="color:var(--alert);font-weight:bold;">HUMAN APPROVAL REQUIRED</span>
+                </div>
+
+                <div style="background:rgba(255,51,102,.1);padding:15px;border-left:3px solid var(--alert);margin-bottom:15px;">
+                    <div style="margin-bottom:5px;"><strong>Risk (R):</strong> <span style="color:var(--alert)">High (&gt; Threshold)</span></div>
+                    <div style="margin-bottom:5px;"><strong>Confidence (C):</strong> <span style="color:var(--warning)">Moderate/Low</span></div>
+                    <div id="bayes-reasoning" style="margin-top:10px;color:#aaa;font-size:12px;line-height:1.5;"></div>
+                </div>
+
+                <button class="btn btn-primary" style="width:100%;background:rgba(255,51,102,.2);border-color:var(--alert);" onclick="document.getElementById('bayesianModal').classList.remove('active');showBanner('OVERRIDE AUTHORIZED','success');">
+                    <i class="fa-solid fa-unlock-keyhole"></i> APPROVE PATH
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ---------- UAV / DRONE FEED MODAL ---------- -->
+    <div class="modal-overlay" id="uavFeedModal">
+        <div class="modal-content" style="width:800px;background:rgba(5,7,10,.95);border-color:var(--primary);">
+            <div class="modal-header" style="border-bottom:1px solid var(--primary);background:rgba(0,210,255,.1);color:var(--primary);text-shadow:var(--glow-primary);">
+                <h2><i class="fa-solid fa-plane-up"></i> UAV TACTICAL FEED</h2>
+                <button onclick="document.getElementById('uavFeedModal').classList.remove('active')" class="btn btn-outline" style="position:absolute;right:20px;top:15px;padding:5px 10px;border-color:var(--primary);color:var(--primary)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="padding:20px;">
+                <div class="camera-feed" id="uav-camera-screen">
+                    <div class="camera-static"></div>
+                    <div id="uav-feed-text" style="z-index:3;text-align:center;">
+                        <i class="fa-solid fa-spinner fa-spin" style="font-size:30px;margin-bottom:15px;"></i><br>
+                        ESTABLISHING SECURE UPLINK...<br>
+                        <span style="font-size:11px;color:var(--text-muted)">CONNECTING TO RELAY NODE 7</span>
+                    </div>
+                </div>
+                <div style="display:flex;gap:20px;margin-top:15px;font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">
+                    <div><i class="fa-solid fa-battery-three-quarters" style="color:var(--success)"></i> BAT: 78%</div>
+                    <div><i class="fa-solid fa-wind" style="color:var(--warning)"></i> WND: 12KT</div>
+                    <div><i class="fa-solid fa-location-crosshairs" style="color:var(--primary)"></i> ALT: 450M</div>
+                    <div style="margin-left:auto;"><i class="fa-solid fa-video" style="color:var(--alert);animation:blink 1s infinite;"></i> REC</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unified Module IFrame Viewer -->
+    <div class="modal-overlay" id="moduleViewerModal">
+        <div class="modal-content" style="width:1200px;height:90vh;max-width:95vw;background:#05070A;">
+            <div class="modal-header" style="background:rgba(0,210,255,.1);border-bottom:1px solid rgba(0,210,255,.3);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;">
+                <h2 style="font-size:16px;color:var(--primary);" id="moduleViewerTitle"><i class="fa-solid fa-puzzle-piece"></i> MODULE VIEWER</h2>
+                <button class="btn btn-outline" style="padding:5px 15px;color:#fff;border-color:rgba(255,255,255,.2);" onclick="closeModule()"><i class="fa-solid fa-xmark"></i> CLOSE MODULE</button>
+            </div>
+            <div class="modal-body" style="padding:0;flex:1;display:flex;overflow:hidden;position:relative;">
+                <div id="moduleLoader" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--primary);font-family:var(--font-mono);font-size:14px;display:none;">
+                    <i class="fa-solid fa-circle-notch fa-spin"></i> Initializing container...
+                </div>
+                <iframe id="moduleIframe" src="" style="width:100%;height:100%;border:none;background:#000;"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==============================================================
+         ====================  JAVASCRIPT  ============================
+         ============================================================== -->
+<script>
+    /* -------------------------------------------------------------
+       1️⃣  HELPERS
+       ------------------------------------------------------------- */
+    const $ = s => document.querySelector(s);
+    const $$ = s => [...document.querySelectorAll(s)];
+
+    /* -------------------------------------------------------------
+       2️⃣  GLOBAL STATE VARIABLES
+       ------------------------------------------------------------- */
+    let animationFrameId = null;               // Three.js RAF id
+    let resizeObserver = null;                 // To keep canvases tight
+    let sigmaInstance = null;                  // Sigma graph instance
+    let state = 'EXECUTING';                   // Mission state
+
+    /* -------------------------------------------------------------
+       3️⃣  GLOBAL BANNER
+       ------------------------------------------------------------- */
+    function showBanner(msg,type='info',ttl=3000){
+        const b = $('#globalBanner');
+        b.className = `global-banner banner-${type} active`;
+        b.innerHTML = msg;
+        if(type!=='critical') setTimeout(()=>b.classList.remove('active'),ttl);
+    }
+
+    /* -------------------------------------------------------------
+       4️⃣  CLOCK
+       ------------------------------------------------------------- */
+    setInterval(()=>$('#clock').innerText = new Date().toISOString().substr(11,8)+' Z',1000);
+
+    /* -------------------------------------------------------------
+       5️⃣  THREE.JS – PROCEDURAL CITY
+       ------------------------------------------------------------- */
+    let cityScene, cityCamera, cityRenderer, cityControls, cityGroup; // Declared globally
+    function initProceduralCity(){
+        const container = $('#digitalTwinNetwork');
+        container.innerHTML='';
+
+        // Scene + Fog
+        cityScene = new THREE.Scene();
+        cityScene.fog = new THREE.FogExp2(0x05070a,.002);
+
+        // Camera
+        cityCamera = new THREE.PerspectiveCamera(60,
+            container.clientWidth/container.clientHeight,1,3000);
+        cityCamera.position.set(400,300,500);
+
+        // Renderer
+        cityRenderer = new THREE.WebGLRenderer({antialias:true,alpha:true});
+        cityRenderer.setPixelRatio(window.devicePixelRatio);
+        cityRenderer.setSize(container.clientWidth,container.clientHeight);
+        cityRenderer.shadowMap.enabled = true;
+        cityRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(cityRenderer.domElement);
+
+        // Controls
+        cityControls = new THREE.OrbitControls(cityCamera,cityRenderer.domElement);
+        cityControls.enableDamping = true;
+        cityControls.dampingFactor = .05;
+        cityControls.maxPolarAngle = Math.PI/2 - .05;
+        cityControls.minDistance = 50;
+        cityControls.maxDistance = 1500;
+
+        // Lights
+        const amb = new THREE.AmbientLight(0xffffff,.4);
+        cityScene.add(amb);
+        const dir = new THREE.DirectionalLight(0x00d2ff,1.5);
+        dir.position.set(200,500,300);
+        dir.castShadow = true;
+        cityScene.add(dir);
+        const pink = new THREE.PointLight(0xff3366,1.5,1500);
+        pink.position.set(-300,100,-300);
+        cityScene.add(pink);
+
+        // Grid (fake Google 3D tile base) + ground
+        const grid = new THREE.GridHelper(2000,100,0x00d2ff,0x223344);
+        grid.position.y = .1;
+        grid.material.transparent = true;
+        grid.material.opacity = .2;
+        cityScene.add(grid);
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(2000,2000),
+            new THREE.MeshPhongMaterial({color:0x05070a,depthWrite:false})
+        );
+        ground.rotation.x = -Math.PI/2;
+        cityScene.add(ground);
+
+        // Group for buildings
+        cityGroup = new THREE.Group();
+        cityScene.add(cityGroup);
+        generateRandomCity();
+
+        // Render loop (store id for cancel)
+        const animate = () => {
+            animationFrameId = requestAnimationFrame(animate);
+            cityControls.update();
+            cityGroup.rotation.y += .0005;
+            cityRenderer.render(cityScene,cityCamera);
+        };
+        animate();
+    }
+
+    /* -------------------------------------------------------------
+       6️⃣  CITY GENERATOR – fully randomised
+       ------------------------------------------------------------- */
+    function generateRandomCity(){
+        while(cityGroup.children.length) cityGroup.remove(cityGroup.children[0]);
+
+        const count = 800; // good perf on most devices
+        const concrete = [0x111111,0x222222,0x1a1a1a,0x2c3e50];
+        const glass    = [0x0a192f,0x112240,0x001f3f,0x1a1a24];
+        const neon     = [0x00d2ff,0xff3366,0x28c76f,0xff9f43,0xbb00ff];
+
+        for(let i=0;i<count;i++){
+            const isSkyscraper = Math.random()>0.88;
+            const isIndustrial = Math.random()>0.65;
+            const isCyberpunk = Math.random()>0.7;
+
+            const w = Math.random()*25+10;
+            const d = Math.random()*25+10;
+            let h = isSkyscraper ? Math.random()*300+120 : Math.random()*70+20;
+
+            const angle = Math.random()*Math.PI*2;
+            const radius = Math.pow(Math.random(),1.5)*900;
+            const x = Math.cos(angle)*radius;
+            const z = Math.sin(angle)*radius;
+            if(Math.abs(x)<150 && Math.abs(z)<150) continue; // keep city core free
+
+            const blk = new THREE.Group();
+
+            // material
+            const baseCol = isIndustrial ?
+                concrete[Math.floor(Math.random()*concrete.length)] :
+                glass[Math.floor(Math.random()*glass.length)];
+            let emiss = 0x000000, emissInt = 0;
+            if(isCyberpunk){
+                emiss = neon[Math.floor(Math.random()*neon.length)];
+                emissInt = Math.random()*0.8+0.2;
+            }else if(isIndustrial && Math.random()>0.8){
+                emiss = 0xff9900; emissInt=.3;
+            }
+            const mat = new THREE.MeshPhongMaterial({
+                color:baseCol,
+                emissive:emiss,
+                emissiveIntensity:emissInt,
+                flatShading:true,
+                transparent:true,
+                opacity:isCyberpunk?.9:.98
+            });
+
+            // geometry
+            const geo = (isSkyscraper && Math.random()>0.85) ?
+                new THREE.CylinderGeometry(w/2,w/2,h,8) :
+                new THREE.BoxGeometry(w,h,d);
+            const mesh = new THREE.Mesh(geo,mat);
+            mesh.position.y = h/2;
+            blk.add(mesh);
+
+            // L‑shape hitch
+            if(!isSkyscraper && Math.random()>0.6){
+                const side = new THREE.Mesh(
+                    new THREE.BoxGeometry(w*.8, h*(Math.random()*.5+.2), d*.8),
+                    mat);
+                side.position.set(w/2,(h*.5)/2,0);
+                blk.add(side);
+            }
+
+            // setbacks + roof toys
+            if(h>60 && Math.random()>0.4){
+                const steps = Math.floor(Math.random()*3)+1;
+                let curY = h, curW = w, curD = d;
+                for(let s=0;s<steps;s++){
+                    const tierH = Math.random()*40+10;
+                    curW *= (Math.random()*.3+.5);
+                    curD *= (Math.random()*.3+.5);
+                    const tierGeo = new THREE.BoxGeometry(curW,tierH,curD);
+                    const tier = new THREE.Mesh(tierGeo,mat);
+                    tier.position.y = curY + tierH/2;
+                    blk.add(tier);
+                    curY += tierH;
+                }
+                const rnd = Math.random();
+                if(rnd>0.7){
+                    const ant = new THREE.Mesh(
+                        new THREE.CylinderGeometry(.3,1.5,Math.random()*60+20,4),
+                        new THREE.MeshBasicMaterial({color:0x888888})
+                    );
+                    ant.position.y = curY + ant.geometry.parameters.height/2;
+                    blk.add(ant);
+                }else if(rnd>0.4 && curW>10 && curD>10){
+                    const heli = new THREE.Mesh(
+                        new THREE.CylinderGeometry(curW*.4,curW*.4,2,16),
+                        new THREE.MeshBasicMaterial({color:0x444444,emissive:0xff3366,emissiveIntensity:.2})
+                    );
+                    heli.position.y = curY + 1;
+                    blk.add(heli);
+                }
+            }
+
+            // cyber‑punk windows
+            if(isCyberpunk && isSkyscraper){
+                const glowMat = new THREE.MeshBasicMaterial({color:emiss});
+                const bands = Math.floor(Math.random()*4);
+                for(let b=0;b<bands;b++){
+                    const win = new THREE.Mesh(
+                        new THREE.BoxGeometry(w+.5, Math.random()*3+1, d+.5),
+                        glowMat);
+                    win.position.y = h*(Math.random()*.8+.1);
+                    blk.add(win);
+                }
+            }
+
+            blk.position.set(x,0,z);
+            // growth animation
+            blk.scale.y = .01;
+            const growSpeed = Math.random()*.04+.01;
+            const grow = () => {
+                if(blk.scale.y<1){
+                    blk.scale.y+=growSpeed;
+                    requestAnimationFrame(grow);
+                }else blk.scale.y=1;
+            };
+            setTimeout(grow,Math.random()*1500);
+            cityGroup.add(blk);
+        }
+    }
+
+    /* -------------------------------------------------------------
+       7️⃣  UI TRIGGER FUNCTIONS
+       ------------------------------------------------------------- */
+    function regenerateCity() {
+        showBanner('INJECTING PROCEDURAL BUILDINGS OVER GOOGLE MAPS TILE LAYER...', 'info');
+        generateRandomCity();
+    }
+
+    /* -------------------------------------------------------------
+       8️⃣  RISK‑AUGMENTED PATH (Three.js line + clickable waypoints)
+       ------------------------------------------------------------- */
+    let activePathLines = [];
+    async function generateRiskAugmentedPath(){
+        showBanner('GENERATING RISK‑AUGMENTED PATH…','info');
+        const start=0,goal=99,threshold=.5;
+        try{
+            const res = await fetch('http://localhost:8000/api/generate-path',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({start_id:start,goal_id:goal,risk_threshold:threshold})
+            });
+            if(!res.ok) throw new Error('Backend error');
+            const data = await res.json();
+            draw3DPath(data.spatial_waypoints,data);
+        }catch(e){
+            console.warn(e);
+            simulateLocalPath();
+        }
+    }
+    function draw3DPath(waypoints,data){
+        // clear old
+        activePathLines.forEach(o=>cityGroup.remove(o));
+        activePathLines = [];
+
+        const pts = waypoints.map(wp=>new THREE.Vector3(
+            wp[0]/100*1600-800,
+            20,
+            wp[1]/100*1600-800
+        ));
+
+        // line
+        const line = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(pts),
+            new THREE.LineBasicMaterial({color:0x28c76f,linewidth:3})
+        );
+        cityGroup.add(line);
+        activePathLines.push(line);
+
+        // waypoint spheres (clickable)
+        pts.forEach((pt,idx)=>{
+            const sphere = new THREE.Mesh(
+                new THREE.SphereGeometry(15,16,16),
+                new THREE.MeshPhongMaterial({
+                    color:0x28c76f,
+                    emissive:0x28c76f,
+                    emissiveIntensity:1.5
+                })
+            );
+            sphere.position.copy(pt);
+            sphere.userData = {
+                isWaypoint:true,
+                id:data.path?data.path[idx]:idx,
+                bayes:data.propose_nodes_triggered?data.propose_nodes[0]:null
+            };
+            cityGroup.add(sphere);
+            activePathLines.push(sphere);
+        });
+
+        // XAI panel
+        $('#path-xai-panel').style.display = 'block';
+        $('#xai-risk-score').innerHTML = data.total_aggregated_risk;
+        $('#xai-justification').innerHTML = data.justification;
+
+        showBanner('Optimal risk‑aware path computed.','success');
+
+        // focus camera
+        cityControls.target.copy(pts[Math.floor(pts.length/2)]);
+        cityCamera.position.set(cityControls.target.x,800,cityControls.target.z+500);
+
+        // auto‑open Bayesian modal if human approval required
+        if(data.propose_nodes_triggered && data.propose_nodes?.length){
+            openBayesianModal(`WP-${data.propose_nodes[0].id}`,data.propose_nodes[0].reasoning);
+            $('#action-propose').classList.remove('pending');
+            $('#action-propose').classList.add('active');
+        }
+    }
+    function simulateLocalPath(){
+        const wps=[[10,10],[20,40],[50,45],[70,80],[90,95]];
+        const mock = {
+            path:[1,14,23,58,99],
+            spatial_waypoints:wps,
+            total_aggregated_risk:"1.42",
+            justification:"Selected path is 15% longer to avoid a high-collapse zone identified in Grid 4.",
+            propose_nodes_triggered:true,
+            propose_nodes:[{id:23,reasoning:"Bayesian Node (R:0.85, C:0.62) exceeds threshold 0.5. Human override required."}]
+        };
+        draw3DPath(wps,mock);
+    }
+    function openBayesianModal(nodeId,reason){
+        $('#bayes-node-id').innerText = nodeId;
+        $('#bayes-reasoning').innerText = reason;
+        $('#bayesianModal').classList.add('active');
+    }
+
+    /* -------------------------------------------------------------
+       9️⃣  RAYCASTER – click waypoint → Bayesian modal
+       ------------------------------------------------------------- */
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    $('#map-cont').addEventListener('click',e=>{
+        const rect = e.target.getBoundingClientRect();
+        mouse.x = ((e.clientX-rect.left)/rect.width)*2-1;
+        mouse.y = -((e.clientY-rect.top)/rect.height)*2+1;
+        raycaster.setFromCamera(mouse,cityCamera);
+        const hits = raycaster.intersectObjects(activePathLines.filter(o=>o.type==='Mesh'));
+        if(hits.length){
+            const ud = hits[0].object.userData;
+            const reason = ud.bayes?.reasoning ?? "Bayesian node (R:0.12, C:0.88) – within safe thresholds.";
+            openBayesianModal(`WP-00${ud.id}`,reason);
+        }
+    });
+
+    /* -------------------------------------------------------------
+       10️⃣  ACTION QUEUE & SCENARIO LOADER
+       ------------------------------------------------------------- */
+    const disasterData = {
+        "tasks": [
+            {"disaster":"earthquake","name":"RapidDamageAssessment","importance":8},
+            {"disaster":"earthquake","name":"StructuralIntegrityEvaluation","importance":8},
+            {"disaster":"earthquake","name":"SearchAndRescue","importance":10},
+            {"disaster":"earthquake","name":"DebrisClearing","importance":7},
+            {"disaster":"earthquake","name":"MedicalTriage","importance":9},
+            {"disaster":"earthquake","name":"ShelterSetup","importance":7},
+            {"disaster":"earthquake","name":"InfrastructureRestoration","importance":7},
+            {"disaster":"flood","name":"FloodExtentMapping","importance":8},
+            {"disaster":"flood","name":"WaterLevelMonitoring","importance":6},
+            {"disaster":"flood","name":"EvacuationOfAtRiskPopulations","importance":10},
+            {"disaster":"flood","name":"SandbagDeployment","importance":7},
+            {"disaster":"flood","name":"PumpInstallationAndOperation","importance":9},
+            {"disaster":"flood","name":"RescueOfEntrappedVictims","importance":10},
+            {"disaster":"flood","name":"DistributionOfCleanWaterAndFood","importance":7},
+            {"disaster":"flood","name":"PostFloodDamageAssessment","importance":7},
+            {"disaster":"fire","name":"HotSpotDetection","importance":7},
+            {"disaster":"fire","name":"ContainmentLineEstablishment","importance":9},
+            {"disaster":"fire","name":"AerialWaterDrop","importance":9},
+            {"disaster":"fire","name":"FireRetardantApplication","importance":8},
+            {"disaster":"fire","name":"StructureProtection","importance":8},
+            {"disaster":"fire","name":"VictimEvacuation","importance":10},
+            {"disaster":"fire","name":"PostFireAssessment","importance":7},
+            {"disaster":"fire","name":"ReEntrySafetyCheck","importance":7},
+            {"disaster":"hurricane","name":"StormSurgeMapping","importance":7},
+            {"disaster":"hurricane","name":"WindDamageAssessment","importance":7},
+            {"disaster":"hurricane","name":"CoastalEvacuation","importance":10},
+            {"disaster":"hurricane","name":"PowerRestoration","importance":9},
+            {"disaster":"hurricane","name":"ShelterDeployment","importance":7},
+            {"disaster":"hurricane","name":"SandbagInstallation","importance":7},
+            {"disaster":"hurricane","name":"DebrisRemoval","importance":9},
+            {"disaster":"hurricane","name":"DistributionOfAid","importance":7},
+            {"disaster":"tornado","name":"DamageInspection","importance":7},
+            {"disaster":"tornado","name":"DebrisClearance","importance":9},
+            {"disaster":"tornado","name":"SearchAndRescue","importance":10},
+            {"disaster":"tornado","name":"ShelterProvision","importance":7},
+            {"disaster":"tornado","name":"PowerRestoration","importance":8},
+            {"disaster":"tornado","name":"MedicalTriage","importance":9},
+            {"disaster":"tornado","name":"SituationReport","importance":6},
+            {"disaster":"tsunami","name":"CoastalInundationMapping","importance":8},
+            {"disaster":"tsunami","name":"ImmediateEvacuation","importance":10},
+            {"disaster":"tsunami","name":"SearchAndRescue","importance":10},
+            {"disaster":"tsunami","name":"TemporaryShelterSetup","importance":7},
+            {"disaster":"tsunami","name":"WaterPurification","importance":8},
+            {"disaster":"tsunami","name":"DamageAssessment","importance":7},
+            {"disaster":"tsunami","name":"InfrastructureRestoration","importance":8},
+            {"disaster":"tsunami","name":"PostEventReview","importance":6},
+            {"disaster":"landslide","name":"SlopeStabilityAssessment","importance":8},
+            {"disaster":"landslide","name":"DebrisRemoval","importance":9},
+            {"disaster":"landslide","name":"RoadReopening","importance":7},
+            {"disaster":"landslide","name":"EvacuationOfAtRiskAreas","importance":10},
+            {"disaster":"landslide","name":"StructuralInspection","importance":7},
+            {"disaster":"landslide","name":"WaterControl","importance":8},
+            {"disaster":"landslide","name":"CommunitySafetyBriefing","importance":6},
+            {"disaster":"volcanic_eruption","name":"AshFallMonitoring","importance":8},
+            {"disaster":"volcanic_eruption","name":"GasEmissionDetection","importance":8},
+            {"disaster":"volcanic_eruption","name":"EvacuationOrders","importance":10},
+            {"disaster":"volcanic_eruption","name":"ShelterSetup","importance":7},
+            {"disaster":"volcanic_eruption","name":"AirQualityAssessment","importance":7},
+            {"disaster":"volcanic_eruption","name":"InfrastructureProtection","importance":8},
+            {"disaster":"volcanic_eruption","name":"Decontamination","importance":8},
+            {"disaster":"volcanic_eruption","name":"PostEruptionRecovery","importance":7},
+            {"disaster":"chemical_spill","name":"HazardIdentification","importance":9},
+            {"disaster":"chemical_spill","name":"Containment","importance":10},
+            {"disaster":"chemical_spill","name":"Decontamination","importance":9},
+            {"disaster":"chemical_spill","name":"Evacuation","importance":10},
+            {"disaster":"chemical_spill","name":"PublicWarning","importance":8},
+            {"disaster":"chemical_spill","name":"MedicalTreatment","importance":9},
+            {"disaster":"chemical_spill","name":"EnvironmentalMonitoring","importance":7},
+            {"disaster":"chemical_spill","name":"IncidentClosureReport","importance":6},
+            {"disaster":"pandemic","name":"DiseaseSurveillance","importance":9},
+            {"disaster":"pandemic","name":"TestingAndContactTracing","importance":9},
+            {"disaster":"pandemic","name":"VaccinationCampaign","importance":9},
+            {"disaster":"pandemic","name":"ResourceDistribution","importance":8},
+            {"disaster":"pandemic","name":"HospitalCapacityManagement","importance":9},
+            {"disaster":"pandemic","name":"PublicCommunication","importance":8},
+            {"disaster":"pandemic","name":"MobilityRestrictions","importance":7},
+            {"disaster":"pandemic","name":"PostPandemicRecovery","importance":7},
+            {"disaster":"mass_casualty","name":"RapidTriage","importance":10},
+            {"disaster":"mass_casualty","name":"Stabilisation","importance":9},
+            {"disaster":"mass_casualty","name":"VictimTransport","importance":9},
+            {"disaster":"mass_casualty","name":"ResourceAllocation","importance":8},
+            {"disaster":"mass_casualty","name":"FieldHospitalSetup","importance":9},
+            {"disaster":"mass_casualty","name":"SituationReport","importance":6},
+            {"disaster":"mass_casualty","name":"AfterActionReview","importance":6},
+            {"disaster":"building_collapse","name":"DamageAssessment","importance":8},
+            {"disaster":"building_collapse","name":"StructuralInspection","importance":8},
+            {"disaster":"building_collapse","name":"RescueOperation","importance":10},
+            {"disaster":"building_collapse","name":"DebrisRemoval","importance":9},
+            {"disaster":"building_collapse","name":"TemporaryShoring","importance":8},
+            {"disaster":"building_collapse","name":"SafetyInspection","importance":7},
+            {"disaster":"building_collapse","name":"RestorationPlanning","importance":7},
+            {"disaster":"winter_storm","name":"SnowRemoval","importance":9},
+            {"disaster":"winter_storm","name":"RoadSalting","importance":8},
+            {"disaster":"winter_storm","name":"PowerRestoration","importance":8},
+            {"disaster":"winter_storm","name":"ShelterHeatingProvision","importance":7},
+            {"disaster":"winter_storm","name":"SituationReport","importance":6},
+            {"disaster":"winter_storm","name":"RoadSafetyInspection","importance":7},
+            {"disaster":"winter_storm","name":"CommunityAidDistribution","importance":7}
+        ],
+        "resources": [
+            {"disaster":"earthquake","type":"UAV","model":"DJI Matrice 300 RTK","importance":9},
+            {"disaster":"earthquake","type":"GroundRobot","model":"Boston Dynamics Spot","importance":9},
+            {"disaster":"earthquake","type":"SeismicSensor","model":"Nanometrics Trillium 120","importance":6},
+            {"disaster":"earthquake","type":"StructuralHealthMonitor","model":"Vibracore‑S wireless accelerometer","importance":7},
+            {"disaster":"earthquake","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"earthquake","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"earthquake","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"flood","type":"RescueBoat","model":"Zodiac RIB‑12‑ft","importance":10},
+            {"disaster":"flood","type":"AmphibiousVehicle","model":"Toyota 4×4 L‑Series","importance":9},
+            {"disaster":"flood","type":"Hovercraft","model":"Air‑Cushion Mk‑II","importance":8},
+            {"disaster":"flood","type":"UAV","model":"DJI Mavic 3T","importance":8},
+            {"disaster":"flood","type":"PortablePump","model":"Grundfos SP‑S 5 kW","importance":9},
+            {"disaster":"flood","type":"InflatableBarrier","model":"AquaBarrier 30 m section","importance":7},
+            {"disaster":"flood","type":"MedicalKit","model":"WHO Flood‑Kit","importance":10},
+            {"disaster":"flood","type":"WaterPurifier","model":"Katadyn HTECH","importance":8},
+            {"disaster":"fire","type":"Helicopter","model":"Bell 206L‑3","importance":10},
+            {"disaster":"fire","type":"FixedWingWaterBomber","model":"BAE 146‑Fire","importance":9},
+            {"disaster":"fire","type":"UAV","model":"DJI Matrice 300 RTK","importance":9},
+            {"disaster":"fire","type":"FireEngine","model":"Pierce Trend LS","importance":9},
+            {"disaster":"fire","type":"WildlandEngine","model":"Mack EF‑600","importance":8},
+            {"disaster":"fire","type":"FireRetardantDispenser","model":"ELR‑900","importance":7},
+            {"disaster":"fire","type":"PersonalProtectionEquipment","model":"Standard SCBA Set","importance":9},
+            {"disaster":"fire","type":"FirefighterTeam","size":4,"importance":10},
+            {"disaster":"fire","type":"MedicalKit","model":"WHO Burn‑Kit","importance":10},
+            {"disaster":"hurricane","type":"Helicopter","model":"Bell 412 EP (SAR)","importance":10},
+            {"disaster":"hurricane","type":"UAV","model":"SenseFly eBee X","importance":8},
+            {"disaster":"hurricane","type":"RescueBoat","model":"Zodiac RIB‑12‑ft","importance":9},
+            {"disaster":"hurricane","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"hurricane","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"hurricane","type":"SandbagBaggingSystem","model":"Rapid‑Bag 120 bags/min","importance":7},
+            {"disaster":"hurricane","type":"WaterPurifier","model":"Lifestraw Family 2","importance":7},
+            {"disaster":"hurricane","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"tornado","type":"UAV","model":"DJI Mavic 3T","importance":8},
+            {"disaster":"tornado","type":"GroundRobot","model":"Boston Dynamics Spot","importance":9},
+            {"disaster":"tornado","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"tornado","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"tornado","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"tornado","type":"DebrisRemovalEquipment","model":"MiniExcavator 5 ton","importance":8},
+            {"disaster":"tornado","type":"StructuralHealthMonitor","model":"Vibracore‑S wireless accelerometer","importance":7},
+            {"disaster":"tsunami","type":"RescueBoat","model":"Zodiac RIB‑12‑ft","importance":10},
+            {"disaster":"tsunami","type":"AmphibiousVehicle","model":"Toyota 4×4 L‑Series","importance":9},
+            {"disaster":"tsunami","type":"UAV","model":"DJI Matrice 300 RTK","importance":9},
+            {"disaster":"tsunami","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"tsunami","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"tsunami","type":"WaterPurifier","model":"Katadyn HTECH","importance":8},
+            {"disaster":"tsunami","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"landslide","type":"UAV","model":"DJI Mavic 3T","importance":8},
+            {"disaster":"landslide","type":"GroundRobot","model":"ExcavatorBot 2‑ton","importance":9},
+            {"disaster":"landslide","type":"GeotechnicalSensor","model":"InclineMeter Pro","importance":7},
+            {"disaster":"landslide","type":"PortablePump","model":"Grundfos SP‑S 5 kW","importance":9},
+            {"disaster":"landslide","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"landslide","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"landslide","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"volcanic_eruption","type":"UAV","model":"DJI Matrice 300 RTK (thermal)","importance":9},
+            {"disaster":"volcanic_eruption","type":"GasSensor","model":"Multi‑Gas Analyzer Pro","importance":8},
+            {"disaster":"volcanic_eruption","type":"ProtectiveSuit","model":"HazMat Level‑B Suit","importance":9},
+            {"disaster":"volcanic_eruption","type":"PortableDecontaminationUnit","model":"DeconStation X","importance":8},
+            {"disaster":"volcanic_eruption","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"volcanic_eruption","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"volcanic_eruption","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"chemical_spill","type":"HazmatSuit","model":"Level‑A Protective Ensemble","importance":10},
+            {"disaster":"chemical_spill","type":"DecontaminationUnit","model":"RapidDecon 5000","importance":9},
+            {"disaster":"chemical_spill","type":"DetectionSensor","model":"Multi‑Gas Detector X","importance":8},
+            {"disaster":"chemical_spill","type":"PortableAirScrubber","model":"AirClean 3000","importance":8},
+            {"disaster":"chemical_spill","type":"MedicalKit","model":"WHO Chemical‑Response Kit","importance":10},
+            {"disaster":"chemical_spill","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"chemical_spill","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"pandemic","type":"MedicalKit","model":"WHO PPE & Treatment Pack","importance":10},
+            {"disaster":"pandemic","type":"TestingKit","model":"Rapid COVID‑19 PCR Kit","importance":9},
+            {"disaster":"pandemic","type":"MobileVaccinationUnit","model":"VaxMobile 4‑bed","importance":9},
+            {"disaster":"pandemic","type":"PortableLab","model":"Field Diagnostic Lab","importance":8},
+            {"disaster":"pandemic","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"pandemic","type":"EmergencyShelterKit","model":"Isolation Tent System (10 person)","importance":8},
+            {"disaster":"pandemic","type":"WaterPurifier","model":"Lifestraw Family 2","importance":7},
+            {"disaster":"mass_casualty","type":"TriageKit","model":"WHO Rapid‑Triage Pack","importance":10},
+            {"disaster":"mass_casualty","type":"MobileFieldHospital","model":"MiraFlex 10‑bed","importance":9},
+            {"disaster":"mass_casualty","type":"Ambulance","model":"Mercedes‑Benz Sprinter EMS","importance":9},
+            {"disaster":"mass_casualty","type":"MedicalKit","model":"WHO Advanced Trauma Pack","importance":10},
+            {"disaster":"mass_casualty","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"mass_casualty","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"mass_casualty","type":"CommunicationHub","model":"SatCom Unit X","importance":8},
+            {"disaster":"building_collapse","type":"UAV","model":"DJI Matrice 300 RTK","importance":9},
+            {"disaster":"building_collapse","type":"GroundRobot","model":"Boston Dynamics Spot","importance":9},
+            {"disaster":"building_collapse","type":"StructuralHealthMonitor","model":"Vibracore‑S wireless accelerometer","importance":7},
+            {"disaster":"building_collapse","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"building_collapse","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"building_collapse","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"building_collapse","type":"DebrisRemovalEquipment","model":"MiniExcavator 5 ton","importance":8},
+            {"disaster":"winter_storm","type":"SnowPlow","model":"Caterpillar 960H","importance":9},
+            {"disaster":"winter_storm","type":"RoadSaltSpreader","model":"SnowMaster 3000","importance":8},
+            {"disaster":"winter_storm","type":"PortableHeater","model":"RadiantHeat 5 kW","importance":7},
+            {"disaster":"winter_storm","type":"EmergencyShelterKit","model":"FEMA 10‑person Tent System","importance":7},
+            {"disaster":"winter_storm","type":"PortableGenerator","model":"Honda EU70i","importance":8},
+            {"disaster":"winter_storm","type":"MedicalKit","model":"WHO Rapid‑Response Pack","importance":10},
+            {"disaster":"winter_storm","type":"UAV","model":"DJI Mavic 3T","importance":8}
+        ],
+        "authorities": [
+            {"disaster":"earthquake","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"earthquake","role":"GeologicalSurveyAgency","agency_id":"GSA-01","importance":8},
+            {"disaster":"earthquake","role":"FireDepartment","agency_id":"FD-01","importance":8},
+            {"disaster":"earthquake","role":"PoliceDepartment","agency_id":"PD-01","importance":7},
+            {"disaster":"earthquake","role":"MedicalEmergencyServices","agency_id":"EMS-01","importance":9},
+            {"disaster":"earthquake","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"earthquake","role":"LocalMunicipality","agency_id":"CITY-01","importance":6},
+            {"disaster":"earthquake","role":"EngineeringCorps","agency_id":"ENG-01","importance":8},
+            {"disaster":"earthquake","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"flood","role":"NationalFloodManagementAuthority","agency_id":"NFMA-01","importance":10},
+            {"disaster":"flood","role":"CoastGuard","agency_id":"CG-01","importance":9},
+            {"disaster":"flood","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"flood","role":"PoliceDepartment","agency_id":"PD-02","importance":8},
+            {"disaster":"flood","role":"MedicalEmergencyServices","agency_id":"EMS-02","importance":9},
+            {"disaster":"flood","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"flood","role":"LocalMunicipality","agency_id":"CITY-02","importance":6},
+            {"disaster":"flood","role":"PublicWorksDepartment","agency_id":"PWD-01","importance":8},
+            {"disaster":"flood","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"fire","role":"FireDepartment","agency_id":"FD-03","importance":10},
+            {"disaster":"fire","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"fire","role":"PoliceDepartment","agency_id":"PD-03","importance":8},
+            {"disaster":"fire","role":"MedicalEmergencyServices","agency_id":"EMS-03","importance":9},
+            {"disaster":"fire","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"fire","role":"LocalMunicipality","agency_id":"CITY-03","importance":6},
+            {"disaster":"fire","role":"ForestryService","agency_id":"FS-01","importance":8},
+            {"disaster":"fire","role":"EnvironmentalAgency","agency_id":"EPA-01","importance":7},
+            {"disaster":"fire","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"hurricane","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"hurricane","role":"NationalWeatherService","agency_id":"NWS-01","importance":9},
+            {"disaster":"hurricane","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"hurricane","role":"CoastGuard","agency_id":"CG-01","importance":8},
+            {"disaster":"hurricane","role":"PoliceDepartment","agency_id":"PD-04","importance":8},
+            {"disaster":"hurricane","role":"MedicalEmergencyServices","agency_id":"EMS-04","importance":9},
+            {"disaster":"hurricane","role":"RedCross","agency_id":"RC-US","importance":8},
+            {"disaster":"hurricane","role":"LocalMunicipality","agency_id":"CITY-04","importance":6},
+            {"disaster":"hurricane","role":"PublicWorksDepartment","agency_id":"PWD-02","importance":8},
+            {"disaster":"hurricane","role":"ArmyNationalGuard","agency_id":"NG-01","importance":7},
+            {"disaster":"tornado","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"tornado","role":"NationalWeatherService","agency_id":"NWS-01","importance":9},
+            {"disaster":"tornado","role":"PoliceDepartment","agency_id":"PD-05","importance":8},
+            {"disaster":"tornado","role":"MedicalEmergencyServices","agency_id":"EMS-05","importance":9},
+            {"disaster":"tornado","role":"FireDepartment","agency_id":"FD-04","importance":8},
+            {"disaster":"tornado","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"tornado","role":"LocalMunicipality","agency_id":"CITY-05","importance":6},
+            {"disaster":"tornado","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"tsunami","role":"NationalTsunamiWarningCenter","agency_id":"NTWC-01","importance":10},
+            {"disaster":"tsunami","role":"CoastGuard","agency_id":"CG-01","importance":9},
+            {"disaster":"tsunami","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"tsunami","role":"PoliceDepartment","agency_id":"PD-06","importance":8},
+            {"disaster":"tsunami","role":"MedicalEmergencyServices","agency_id":"EMS-06","importance":9},
+            {"disaster":"tsunami","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"tsunami","role":"LocalMunicipality","agency_id":"CITY-06","importance":6},
+            {"disaster":"tsunami","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"landslide","role":"GeologicalSurveyAgency","agency_id":"GSA-01","importance":8},
+            {"disaster":"landslide","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"landslide","role":"PoliceDepartment","agency_id":"PD-07","importance":8},
+            {"disaster":"landslide","role":"FireDepartment","agency_id":"FD-05","importance":8},
+            {"disaster":"landslide","role":"MedicalEmergencyServices","agency_id":"EMS-07","importance":9},
+            {"disaster":"landslide","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"landslide","role":"LocalMunicipality","agency_id":"CITY-07","importance":6},
+            {"disaster":"landslide","role":"PublicWorksDepartment","agency_id":"PWD-03","importance":8},
+            {"disaster":"landslide","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"volcanic_eruption","role":"VolcanicObservatory","agency_id":"VO-01","importance":9},
+            {"disaster":"volcanic_eruption","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"volcanic_eruption","role":"EnvironmentalAgency","agency_id":"EPA-01","importance":8},
+            {"disaster":"volcanic_eruption","role":"PoliceDepartment","agency_id":"PD-08","importance":8},
+            {"disaster":"volcanic_eruption","role":"MedicalEmergencyServices","agency_id":"EMS-08","importance":9},
+            {"disaster":"volcanic_eruption","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"volcanic_eruption","role":"LocalMunicipality","agency_id":"CITY-08","importance":6},
+            {"disaster":"volcanic_eruption","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"chemical_spill","role":"HazardousMaterialsResponseTeam","agency_id":"HMRT-01","importance":10},
+            {"disaster":"chemical_spill","role":"EnvironmentalAgency","agency_id":"EPA-01","importance":9},
+            {"disaster":"chemical_spill","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"chemical_spill","role":"PoliceDepartment","agency_id":"PD-09","importance":8},
+            {"disaster":"chemical_spill","role":"MedicalEmergencyServices","agency_id":"EMS-09","importance":9},
+            {"disaster":"chemical_spill","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"chemical_spill","role":"LocalMunicipality","agency_id":"CITY-09","importance":6},
+            {"disaster":"chemical_spill","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"pandemic","role":"PublicHealthAgency","agency_id":"PHA-01","importance":10},
+            {"disaster":"pandemic","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":9},
+            {"disaster":"pandemic","role":"MedicalEmergencyServices","agency_id":"EMS-10","importance":10},
+            {"disaster":"pandemic","role":"RedCross","agency_id":"RC-US","importance":8},
+            {"disaster":"pandemic","role":"LocalMunicipality","agency_id":"CITY-10","importance":6},
+            {"disaster":"pandemic","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":9},
+            {"disaster":"pandemic","role":"PoliceDepartment","agency_id":"PD-10","importance":7},
+            {"disaster":"mass_casualty","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"mass_casualty","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":9},
+            {"disaster":"mass_casualty","role":"MedicalEmergencyServices","agency_id":"EMS-11","importance":10},
+            {"disaster":"mass_casualty","role":"RedCross","agency_id":"RC-US","importance":8},
+            {"disaster":"mass_casualty","role":"PoliceDepartment","agency_id":"PD-11","importance":8},
+            {"disaster":"mass_casualty","role":"LocalMunicipality","agency_id":"CITY-11","importance":6},
+            {"disaster":"mass_casualty","role":"FireDepartment","agency_id":"FD-06","importance":7},
+            {"disaster":"building_collapse","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"building_collapse","role":"FireDepartment","agency_id":"FD-07","importance":9},
+            {"disaster":"building_collapse","role":"PoliceDepartment","agency_id":"PD-12","importance":8},
+            {"disaster":"building_collapse","role":"MedicalEmergencyServices","agency_id":"EMS-12","importance":9},
+            {"disaster":"building_collapse","role":"EngineeringCorps","agency_id":"ENG-02","importance":8},
+            {"disaster":"building_collapse","role":"RedCross","agency_id":"RC-US","importance":7},
+            {"disaster":"building_collapse","role":"LocalMunicipality","agency_id":"CITY-12","importance":6},
+            {"disaster":"building_collapse","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"winter_storm","role":"NationalWeatherService","agency_id":"NWS-02","importance":9},
+            {"disaster":"winter_storm","role":"CivilProtectionAgency","agency_id":"CPA-001","importance":10},
+            {"disaster":"winter_storm","role":"EmergencyManagementAgency","agency_id":"EMA-01","importance":10},
+            {"disaster":"winter_storm","role":"PoliceDepartment","agency_id":"PD-13","importance":8},
+            {"disaster":"winter_storm","role":"MedicalEmergencyServices","agency_id":"EMS-13","importance":9},
+            {"disaster":"winter_storm","role":"RedCross","agency_id":"RC-US","importance":8},
+            {"disaster":"winter_storm","role":"LocalMunicipality","agency_id":"CITY-13","importance":6},
+            {"disaster":"winter_storm","role":"PublicWorksDepartment","agency_id":"PWD-04","importance":8},
+            {"disaster":"winter_storm","role":"ArmyNationalGuard","agency_id":"NG-02","importance":7},
+            {"disaster":"winter_storm","role":"CoastGuard","agency_id":"CG-02","importance":6}
+        ]
+    };
+
+    const layers = [
+        {id:1,name:"Layer 1 — Ingest",shortDesc:"Sensor Health: AWAITING",icon:"fa-satellite-dish"},
+        {id:2,name:"Layer 2 — World Model",shortDesc:"Digital Twin Sync: AWAITING",icon:"fa-globe"},
+        {id:3,name:"Layer 3 — Risk Engine",shortDesc:"Bayesian Evaluation: AWAITING",icon:"fa-shield-halved"},
+        {id:4,name:"Layer 4 — Decision",shortDesc:"Autonomy Policy: AWAITING",icon:"fa-microchip"},
+        {id:5,name:"Layer 5 — HCI",shortDesc:"Human Command: AWAITING",icon:"fa-desktop"},
+        {id:6,name:"Layer 6 — Execution",shortDesc:"Path Planning: AWAITING",icon:"fa-person-running"},
+        {id:7,name:"Layer 7 — Feedback",shortDesc:"Learning Loop: AWAITING",icon:"fa-rotate-left"}
+    ];
+    const simOverrides = [
+        {shortDesc:"Sensor Health: OPTIMAL",glass:{LiDAR:"Active", "RGB Camera":"Active", "Seismic Node":"Detected Spike 1.2g", "Kafka Topic":"PUB /env/raw_sensors", Throughput:"14.2 MB/s"}},
+        {shortDesc:"Digital Twin Sync: REAL‑TIME",glass:{ "Voxel Grid":"Updated 2ms ago", "Obstacle Map":"Dense (Debris detected)", "Struct. Nodes":"245 Extracted", "Sync Target":"DigitalTwin_v4_Live"}},
+        {shortDesc:"Bayesian Evaluation: HIGH RISK",glass:{ Model:"Bayesian Network (Active)", "Input Vectors":"[1.2g, 245_nodes, debris_detected]",
+            "Calculated Risk (R)":"<span style=\"color:var(--alert)\">0.21 (ELEVATED)</span>", "Confidence (C)":"62% (MARGINAL)" }},
+        {shortDesc:"Autonomy Policy: PROPOSE ONLY",glass:{ "Policy Matrix":"Matched: HIGH_RISK_RULE", "Proposed Action":"Enter Building B3", "Required Autonomy Level":"<span style=\"color:var(--warning)\">HUMAN OVERRIDE REQUIRED</span>"}},
+        {shortDesc:"Human Command: PENDING ENGAGEMENT",glass:{ "Commander Uplink":"Connected", "Approval Status":"<span style=\"color:var(--warning);animation:pulseText 1s infinite;\">WAITING ON HUMAN (PROPOSE)</span>", "WebSocket":"Alive"}},
+        {shortDesc:"Path Planning: GENERATING (A*)",glass:{ Planner:"A* Cost‑Augmented", "Waypoint Gen":"Calculated 42 Nodes", "ROS2 Action Server":"Publishing geometry_msgs/PoseStamped"}},
+        {shortDesc:"Learning Loop: UPDATED MODEL",glass:{ "Post‑Action Evaluator":"Success = True", "Model Retraining":"Triggered R=0.21 Weight Delta", "Database Sync":"Completed (Cassandra)"}}
+    ];
+    let simActive = false, simInterval;
+    function renderInsightModal(){
+        let steps = '', details = '';
+        layers.forEach(l=>{ // steps column
+            steps+=`<div class="stepper-item" id="isl-${l.id}" onclick="selectInsightStep(${l.id})">
+                        <div class="step-indicator"><div class="step-dot"></div>${l.id<layers.length?'<div class="step-line"></div>':''}</div>
+                        <div class="step-info"><div class="step-title"><i class="fa-solid ${l.icon}" style="width:20px;text-align:center;"></i> ${l.name}</div>
+                        <div class="step-status" id="isl-status-${l.id}">${l.shortDesc}</div></div></div>`;
+            // details column (basic placeholder – you can expand later)
+            details+=`<div class="layer-detail-box" id="isd-${l.id}">
+                         <div class="layer-h" style="color:var(--primary)"><i class="fa-solid ${l.icon}"></i> ${l.name}</div>
+                         <div class="layer-desc-text">[description placeholder]</div>
+                         <div class="layer-glass-box"><!-- glass boxes will be filled by the stepper logic --></div>
+                     </div>`;
+        });
+        $('#insight-stepper').innerHTML = steps;
+        $('#insight-details').innerHTML = details;
+        selectInsightStep(1);
+    }
+    function selectInsightStep(id){
+        layers.forEach(l=>{
+            const step = $(`#isl-${l.id}`), det = $(`#isd-${l.id}`);
+            step.classList.toggle('active',l.id===id);
+            det.classList.toggle('active',l.id===id);
+            if(simActive && (l.id===4||l.id===5)) step.classList.add('warning');
+        });
+    }
+    function startLiveJourney(){
+        resetSimulation();
+        simActive = true;
+        let cur = 0;
+        simInterval = setInterval(()=>{
+            if(cur>=layers.length){clearInterval(simInterval);return;}
+            const lid = cur+1;
+            // mark completed up to this step
+            for(let i=1;i<=lid;i++) $(`#isl-${i}`).classList.add('completed');
+            // write override data
+            const o = simOverrides[cur];
+            $(`#isl-status-${lid}`).innerHTML = o.shortDesc;
+            for(const k in o.glass){
+                const el = $(`#gb-${lid}-${k.replace(/\s+/g,'')}`);
+                if(el) el.innerHTML = o.glass[k];
+            }
+            selectInsightStep(lid);
+            if(lid===4||lid===5) $(`#isl-${lid}`).classList.add('warning');
+            cur++;
+        },1800);
+    }
+    function resetSimulation(){
+        simActive = false;
+        clearInterval(simInterval);
+        renderInsightModal(); // rebuild clean UI
+    }
+
+    /* -------------------------------------------------------------
+       17️⃣  SIDEBAR TOGGLE (HAMBURGER)
+       ------------------------------------------------------------- */
+    $('#toggleSidebars').addEventListener('click',()=>{
+        const left = $('.left-sidebar'), right = $('.right-sidebar');
+        const visible = left.style.display!=='none';
+        left.style.display = visible?'none':'flex';
+        right.style.display = visible?'none':'flex';
+    });
+
+    /* -------------------------------------------------------------
+       18️⃣  CLEANUP
+       ------------------------------------------------------------- */
+    window.addEventListener('beforeunload',()=>{
+        if(animationFrameId) cancelAnimationFrame(animationFrameId);
+        if(resizeObserver) resizeObserver.disconnect();
+    });
+
+    /* -------------------------------------------------------------
+       19️⃣  INIT
+       ------------------------------------------------------------- */
+    window.addEventListener('load',()=>{
+        console.log("DEBUG: window.onload triggered.");
+        try {
+            initProceduralCity();
+            console.log("DEBUG: initProceduralCity() successful.");
+
+            initResizeObserver();
+            console.log("DEBUG: initResizeObserver() successful.");
+
+            initializeWorldModel();
+            console.log("DEBUG: initializeWorldModel() successful.");
+
+            renderInsightModal();
+            console.log("DEBUG: renderInsightModal() successful.");
+
+            // default scenario
+            $('#disasterSelector').value='earthquake';
+            loadScenario('earthquake');
+            console.log("DEBUG: loadScenario() successful.");
+
+            // Attach event listeners for buttons
+            $('#btn-regenerate-city').addEventListener('click', regenerateCity);
+            $('#btn-generate-risk-path').addEventListener('click', generateRiskAugmentedPath);
+            $('#btn-transmit-data').addEventListener('click', submitSensorData);
+            $('#btn-simulate-trace').addEventListener('click', startLiveJourney);
+            console.log("DEBUG: All event listeners attached.");
+
+        } catch (e) {
+            console.error("A critical error occurred during initialization:", e);
+            showBanner("CRITICAL ERROR: See console for details.", "critical");
+        }
+    });
+</script>
+</body>
+
+</html>

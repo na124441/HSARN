@@ -1,0 +1,17 @@
+{
+  "name": "world-model-builder-ui",
+  "version": "1.0.0",
+  "description": "A UI for the HSARN World Model Builder",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "electron": "^30.0.1",
+    "python-shell": "^5.0.0",
+    "sigma": "^3.0.2"
+  }
+}

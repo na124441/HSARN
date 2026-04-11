@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSARN Terminal</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --primary: #00f0ff;
+            --secondary: #0099ff;
+            --alert: #ff3333;
+            --text: #e0e0e0;
+            --font: 'Segoe UI', 'Roboto', monospace;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            font-family: var(--font);
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Container for all views */
+        #app-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Generic View Styling */
+        .view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #111 0%, #000 100%);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .view.active {
+            display: flex;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- SPLASH SCREEN --- */
+        .splash-title {
+            font-size: 4em;
+            letter-spacing: 10px;
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .blink {
+            animation: blink 1.5s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .start-btn {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 15px 40px;
+            font-size: 1.2em;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: 0.3s;
+        }
+        .start-btn:hover {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 30px var(--primary);
+        }
+
+        /* --- MAIN MENU --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .menu-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #333;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-card:hover {
+            border-color: var(--primary);
+            background: rgba(0, 240, 255, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .menu-card h2 { margin-top: 0; color: var(--primary); }
+        .menu-card p { color: #888; font-size: 0.9em; }
+        .menu-icon { font-size: 3em; margin-bottom: 20px; display: block; }
+
+        /* --- DASHBOARD VIEW --- */
+        .dashboard-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .status-panel {
+            background: #111;
+            border: 1px solid #333;
+            padding: 20px;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            border-bottom: 1px dashed #333;
+            padding-bottom: 5px;
+        }
+
+        /* --- INPUT VIEW --- */
+        .input-form {
+            background: #111;
+            padding: 40px;
+            border: 1px solid #333;
+            width: 100%;
+            max-width: 500px;
+        }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 5px; color: var(--primary); }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            box-sizing: border-box;
+        }
+        .form-group input:focus { border-color: var(--primary); outline: none; }
+
+        /* Back Button */
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: transparent;
+            border: 1px solid #444;
+            color: #888;
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+        .back-btn:hover { border-color: #fff; color: #fff; }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+
+    <!-- VIEW 1: SPLASH SCREEN -->
+    <div id="view-splash" class="view active">
+        <div class="splash-title">HSARN<br><span style="font-size:0.3em; letter-spacing: 5px;">SECURE TERMINAL</span></div>
+        <p class="blink" style="color: #666; margin-bottom: 40px;">SYSTEM INITIALIZED // WAITING FOR INPUT</p>
+        <button class="start-btn" onclick="navigateTo('view-menu')">Connect</button>
+    </div>
+
+    <!-- VIEW 2: MAIN MENU -->
+    <div id="view-menu" class="view">
+        <h1 style="margin-bottom: 50px; border-bottom: 2px solid var(--primary); padding-bottom: 10px;">COMMAND MODULE SELECTOR</h1>
+
+        <div class="menu-grid">
+            <div class="menu-card" onclick="navigateTo('view-dashboard')">
+                <span class="menu-icon">📊</span>
+                <h2>MISSION CONTROL</h2>
+                <p>Live system status, risk assessment, and telemetry monitoring.</p>
+            </div>
+
+            <div class="menu-card" onclick="navigateTo('view-input')">
+                <span class="menu-icon">📡</span>
+                <h2>SENSOR INPUT</h2>
+                <p>Manual data injection and calibration controls.</p>
+            </div>
+
+            <div class="menu-card" style="opacity: 0.5;">
+                <span class="menu-icon">🚁</span>
+                <h2>DRONE FLEET</h2>
+                <p>Deploy and manage autonomous units. [OFFLINE]</p>
+            </div>
+
+            <div class="menu-card" style="opacity: 0.5;">
+                <span class="menu-icon">⚙️</span>
+                <h2>SYSTEM CONFIG</h2>
+                <p>Kernel parameters and network settings. [RESTRICTED]</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 3: DASHBOARD -->
+    <div id="view-dashboard" class="view">
+        <button class="back-btn" onclick="navigateTo('view-menu')"> < BACK TO MENU</button>
+
+        <div class="dashboard-header">
+            <h2>MISSION CONTROL DASHBOARD</h2>
+            <div style="color: var(--primary);">CONNECTED: LOCALHOST:8000</div>
+        </div>
+
+        <div class="status-panel" id="status-display">
+            <div style="text-align: center; color: #666; font-style: italic;">Fetching telemetry...</div>
+        </div>
+
+        <div class="status-panel">
+            <h3>Recent Alerts</h3>
+            <div style="color: var(--alert); font-size: 0.9em;">> [09:14:22] Seismic activity detected in Sector 4</div>
+            <div style="color: #888; font-size: 0.9em;">> [09:12:00] System heartbeat confirmed</div>
+        </div>
+    </div>
+
+    <!-- VIEW 4: INPUT -->
+    <div id="view-input" class="view">
+        <button class="back-btn" onclick="navigateTo('view-menu')"> < BACK TO MENU</button>
+
+        <h2>MANUAL SENSOR INJECTION</h2>
+        <div class="input-form">
+            <div class="form-group">
+                <label>Sensor ID</label>
+                <input id="inp-sensor-id" type="text" placeholder="e.g. SEISMIC-04">
+            </div>
+            <div class="form-group">
+                <label>Data Type</label>
+                <select id="inp-sensor-type">
+                    <option>Seismic Magnitude</option>
+                    <option>Temperature</option>
+                    <option>Radiation Level</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Value</label>
+                <input id="inp-sensor-value" type="number" placeholder="0.00">
+            </div>
+            <button class="start-btn" style="width: 100%; margin-top: 10px;" onclick="submitInput()">TRANSMIT DATA</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Navigation Logic
+    function navigateTo(viewId) {
+        // Hide all views
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        // Show target view
+        document.getElementById(viewId).classList.add('active');
+
+        // Trigger specific logic
+        if (viewId === 'view-dashboard') {
+            startDashboardPolling();
+        } else {
+            stopDashboardPolling();
+        }
+    }
+
+    // Dashboard Logic
+    let pollInterval;
+    const statusDisplay = document.getElementById('status-display');
+
+    async function fetchStatus() {
+        try {
+            const res = await fetch('http://127.0.0.1:8000/api/v1/status');
+            if(!res.ok) throw new Error("API Offline");
+            const data = await res.json();
+
+            statusDisplay.innerHTML = `
+                <div class="metric"><span>SYSTEM STATE</span> <span style="color: var(--primary)">${data.state}</span></div>
+                <div class="metric"><span>RISK LEVEL</span> <span style="color: ${data.risk > 0.5 ? 'red' : 'lime'}">${(data.risk * 100).toFixed(1)}%</span></div>
+                <div class="metric"><span>CONFIDENCE</span> <span>${(data.confidence * 100).toFixed(1)}%</span></div>
+                <div class="metric"><span>LATENCY</span> <span>${data.latency_ms.toFixed(0)} ms</span></div>
+                <div style="margin-top: 15px; font-size: 0.8em; color: #888; border: 1px solid #333; padding: 10px;">
+                    <strong>AI REASONING:</strong><br>
+                    ${data.reasoning.join('<br>')}
+                </div>
+            `;
+        } catch (e) {
+            statusDisplay.innerHTML = `<div style="color: var(--alert)">CONNECTION FAILED: ${e.message}</div>`;
+        }
+    }
+
+    function startDashboardPolling() {
+        fetchStatus();
+        pollInterval = setInterval(fetchStatus, 3000);
+    }
+
+    function stopDashboardPolling() {
+        if (pollInterval) clearInterval(pollInterval);
+    }
+
+    // Input Logic
+    async function submitInput() {
+        console.log("Submit button clicked..."); // Debug log
+        const sensorId = document.getElementById('inp-sensor-id').value || "UNKNOWN";
+        const sensorType = document.getElementById('inp-sensor-type').value;
+        const sensorValue = parseFloat(document.getElementById('inp-sensor-value').value) || 0.0;
+
+        try {
+            const res = await fetch('http://127.0.0.1:8000/api/v1/input/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    sensor_id: sensorId,
+                    sensor_type: sensorType,
+                    value: sensorValue
+                })
+            });
+
+            const result = await res.json();
+            alert("HSARN CORE RESPONSE:\n" + result.message);
+            setTimeout(() => navigateTo('view-menu'), 500);
+        } catch (e) {
+            alert("TRANSMISSION FAILED: " + e.message);
+        }
+    }
+
+</script>
+</body>
+</html>

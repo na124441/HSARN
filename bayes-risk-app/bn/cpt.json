@@ -1,0 +1,45 @@
+{
+  "B_intact": {
+    "states": ["high", "low"],
+    "cpt": {
+      "high": 0.8,
+      "low": 0.2
+    }
+  },
+  "B_flood": {
+    "states": ["dry", "wet"],
+    "cpt": {
+      "dry": 0.9,
+      "wet": 0.1
+    }
+  },
+  "B_seismic": {
+    "states": ["quiet", "shaky"],
+    "cpt": {
+      "quiet": 0.85,
+      "shaky": 0.15
+    }
+  },
+  "R_collapse": {
+    "states": ["false", "true"],
+    "parents": ["B_intact", "B_flood", "B_seismic"],
+    "cpt": {
+      "high,dry,quiet":   {"false": 0.98, "true": 0.02},
+      "high,dry,shaky":  {"false": 0.95, "true": 0.05},
+      "high,wet,quiet":  {"false": 0.90, "true": 0.10},
+      "high,wet,shaky": {"false": 0.80, "true": 0.20},
+      "low,dry,quiet":  {"false": 0.70, "true": 0.30},
+      "low,dry,shaky": {"false": 0.60, "true": 0.40},
+      "low,wet,quiet": {"false": 0.50, "true": 0.50},
+      "low,wet,shaky": {"false": 0.30, "true": 0.70}
+    }
+  },
+  "R_entrance": {
+    "states": ["false", "true"],
+    "parents": ["R_collapse"],
+    "cpt": {
+      "false": {"false": 0.99, "true": 0.01},
+      "true":  {"false": 0.15, "true": 0.85}
+    }
+  }
+}

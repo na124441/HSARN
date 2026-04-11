@@ -1,0 +1,45 @@
+{
+  "name": "hsarn-command-center",
+  "version": "1.0.0",
+  "description": "HSARN Secure Terminal",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^26.6.10",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.hsarn.commandcenter",
+    "productName": "HSARN Command Center",
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "extraResources": [
+      {
+        "from": "world_model_builder",
+        "to": "world_model_builder"
+      },
+      {
+        "from": "ingestion",
+        "to": "ingestion"
+      },
+      {
+        "from": "hsarn/risk_assessment_engine",
+        "to": "risk_assessment_engine"
+      },
+      {
+        "from": "aa_autonomy",
+        "to": "aa_autonomy"
+      }
+    ]
+  }
+}

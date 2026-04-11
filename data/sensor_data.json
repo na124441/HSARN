@@ -1,0 +1,257 @@
+[
+    {
+        "sample_id": "real_sample_001",
+        "timestamp": "2024-03-15T10:00:00Z",
+        "lidar_data": [
+            [
+                0.1,
+                0.2,
+                0.3,
+                0.5
+            ],
+            [
+                0.4,
+                0.5,
+                0.6,
+                0.7
+            ]
+        ],
+        "seismic_data": [
+            {
+                "acceleration": 0.05,
+                "velocity": 15.2,
+                "displacement": 0.1,
+                "timestamp": "2024-03-15T09:59:59Z"
+            },
+            {
+                "acceleration": 0.06,
+                "velocity": 15.5,
+                "displacement": 0.2,
+                "timestamp": "2024-03-15T10:00:00Z"
+            }
+        ],
+        "text_data": {
+            "summary": "Initial sensor readings are nominal. No immediate concerns.",
+            "keywords": [
+                "nominal",
+                "stable"
+            ]
+        }
+    },
+    {
+        "sample_id": "real_sample_002",
+        "timestamp": "2024-03-15T11:30:00Z",
+        "lidar_data": [
+            [
+                0.1,
+                0.2,
+                0.3,
+                0.5
+            ],
+            [
+                0.4,
+                0.5,
+                0.6,
+                0.7
+            ],
+            [
+                0.7,
+                0.8,
+                0.9,
+                0.9
+            ],
+            [
+                1,
+                1.1,
+                1.2,
+                0.8
+            ],
+            [
+                1.3,
+                1.4,
+                1.5,
+                0.6
+            ],
+            [
+                1.6,
+                1.7,
+                1.8,
+                0.4
+            ],
+            [
+                1.9,
+                2,
+                2.1,
+                0.2
+            ],
+            [
+                2.2,
+                2.3,
+                2.4,
+                0.1
+            ]
+        ],
+        "seismic_data": [
+            {
+                "acceleration": 0.15,
+                "velocity": 18.2,
+                "displacement": 0.5,
+                "timestamp": "2024-03-15T11:29:59Z"
+            },
+            {
+                "acceleration": 0.26,
+                "velocity": 19.5,
+                "displacement": 0.8,
+                "timestamp": "2024-03-15T11:30:00Z"
+            },
+            {
+                "acceleration": 0.17,
+                "velocity": 18.8,
+                "displacement": 0.6,
+                "timestamp": "2024-03-15T11:30:01Z"
+            },
+            {
+                "acceleration": 0.18,
+                "velocity": 19.1,
+                "displacement": 0.7,
+                "timestamp": "2024-03-15T11:30:02Z"
+            }
+        ],
+        "text_data": {
+            "summary": "Recent sensor readings indicate increased seismic activity near the foundation. LiDAR scans show minor structural shifts in the north wall. Evacuation protocols are being reviewed.",
+            "keywords": [
+                "seismic",
+                "structural shifts",
+                "evacuation",
+                "north wall"
+            ]
+        }
+    },
+    {
+        "sensor_id": "SEISMIC-011",
+        "sensor_type": "Seismic Magnitude",
+        "value": 10,
+        "timestamp": "2026-03-14T14:25:09.311Z"
+    },
+    {
+        "sensor_id": "Seismic : 12",
+        "sensor_type": "Seismic Magnitude",
+        "value": 13,
+        "timestamp": "2026-03-14T14:55:16.401Z"
+    },
+    {
+        "sensor_id": "SEISMIC-011",
+        "sensor_type": "Seismic Magnitude",
+        "value": 9,
+        "unit": null,
+        "timestamp": "2026-03-14T22:32:42.805621Z"
+    },
+    {
+        "sensor_id": "SEISMIC-01",
+        "type": "Seismic Activity",
+        "value": 1,
+        "timestamp": "2026-03-15T01:00:38.255Z"
+    },
+    {
+        "sensor_id": "UNKNOWN",
+        "type": "Seismic Activity",
+        "value": 0,
+        "timestamp": "2026-03-15T01:56:36.486Z"
+    },
+    {
+        "sensor_id": "SEISMIC-01",
+        "type": "Seismic Activity",
+        "value": 1,
+        "timestamp": "2026-03-15T02:01:58.333Z"
+    },
+    {
+        "sensor_id": "QUAKE-SEN-9",
+        "type": "Seismic Activity",
+        "value": 8.42,
+        "timestamp": "2026-03-15T03:07:46.196Z"
+    },
+    {
+        "sensor_id": "QUAKE-SEN-9",
+        "type": "Seismic Activity",
+        "value": 8.42,
+        "timestamp": "2026-03-15T03:07:47.183Z"
+    },
+    {
+        "sensor_id": "QUAKE-SEN-9",
+        "type": "Seismic Activity",
+        "value": 8.42,
+        "timestamp": "2026-03-15T05:51:52.260Z"
+    },
+    {
+        "sensor_id": "Seismic - 11",
+        "type": "Seismic Activity",
+        "value": 11,
+        "timestamp": "2026-03-15T05:53:59.599Z"
+    },
+    {
+        "sensor_id": "Seismic - 1",
+        "type": "Seismic Activity",
+        "value": 10,
+        "timestamp": "2026-03-15T06:10:30.519Z"
+    },
+    {
+        "sensor_id": "A",
+        "type": "Structural Intg.",
+        "value": 100,
+        "timestamp": "2026-04-10T15:08:01.779Z"
+    },
+    {
+        "sensor_id": "alpha",
+        "type": "Seismic Activity",
+        "value": 1,
+        "timestamp": "2026-04-10T15:18:30.489Z"
+    },
+    {
+        "sensor_id": "alpha",
+        "type": "Seismic Activity",
+        "value": 8,
+        "timestamp": "2026-04-10T15:24:03.175Z"
+    },
+    {
+        "sensor_id": "aplha",
+        "type": "Seismic Activity",
+        "value": 10,
+        "timestamp": "2026-04-10T15:56:58.679Z"
+    },
+    {
+        "sensor_id": "QUAKE-SEN-9",
+        "type": "Seismic Activity",
+        "value": 8.42,
+        "timestamp": "2026-04-10T16:05:48.324Z"
+    },
+    {
+        "sensor_id": "QUAKE-SEN-9",
+        "type": "Seismic Activity",
+        "value": 8.42,
+        "timestamp": "2026-04-10T16:05:49.339Z"
+    },
+    {
+        "sensor_id": "ALPHA",
+        "type": "Seismic Activity",
+        "value": 10,
+        "timestamp": "2026-04-10T16:48:31.657Z"
+    },
+    {
+        "sensor_id": "UNKNOWN",
+        "type": "Seismic Activity",
+        "value": 0,
+        "timestamp": "2026-04-10T16:48:35.205Z"
+    },
+    {
+        "sensor_id": "THERM-UAV-4",
+        "type": "Thermal Imaging",
+        "value": 450,
+        "timestamp": "2026-04-10T16:49:48.609Z"
+    },
+    {
+        "sensor_id": "THERM-UAV-4",
+        "type": "Thermal Imaging",
+        "value": 450,
+        "timestamp": "2026-04-10T16:49:49.759Z"
+    }
+]

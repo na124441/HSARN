@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSARN Command Center</title>
+    <!-- Modern Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- 3D Force Graph for System Graph view -->
+    <script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1/dist/3d-force-graph.min.js"></script>
+    <style>
+        :root {
+            /* Professional Dark Mode Palette */
+            --bg-deep: #030507;
+            --panel-bg: rgba(10, 15, 20, 0.65);
+            --panel-border: rgba(79, 135, 135, 0.4);
+            --primary: #4F8787;
+            --primary-light: #70B5B5;
+            --secondary: #992B3A;
+            --accent: #B88645;
+            --success: #5B8C6A;
+            --text-main: #E2E8F0;
+            --text-muted: #8591A0;
+            
+            /* Typography */
+            --font-heading: 'Orbitron', sans-serif;
+            --font-body: 'Rajdhani', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-ui: 'Inter', sans-serif;
+
+            /* Advanced Effects */
+            --glow-primary: 0 0 20px rgba(79, 135, 135, 0.3);
+            --glow-secondary: 0 0 20px rgba(153, 43, 58, 0.3);
+            --glow-success: 0 0 20px rgba(91, 140, 106, 0.3);
+            --glass-blur: blur(16px);
+            --box-shadow-premium: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Dynamic Animated Background Grid */
+        .bg-grid {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(79, 135, 135, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(79, 135, 135, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -999;
+            animation: panGrid 40s linear infinite;
+            pointer-events: none;
+        }
+
+        /* Radar Sweep Animation Base */
+        .bg-radar {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 150vw; height: 150vw;
+            margin-left: -75vw; margin-top: -75vw;
+            background: conic-gradient(from 0deg at 50% 50%, transparent 0%, transparent 80%, rgba(79, 135, 135, 0.15) 100%);
+            border-radius: 50%;
+            animation: radarSweep 8s linear infinite;
+            z-index: -998;
+            pointer-events: none;
+        }
+
+        @keyframes panGrid {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(40px); }
+        }
+
+        @keyframes radarSweep {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Container for all views */
+        #app-container {
+            width: 100%; 
+            flex: 1; /* Fill the remaining height */
+            position: relative;
+            z-index: 100;
+            display: flex; /* Sidebar layout */
+            overflow: hidden;
+        }
+
+        /* --- Industrial Sidebar Navigation --- */
+        .sidebar {
+            width: 280px;
+            background: rgba(8, 11, 15, 0.95);
+            border-right: 1px solid rgba(79, 135, 135, 0.3);
+            display: flex;
+            flex-direction: column;
+            padding: 30px 20px;
+            box-shadow: inset -10px 0 20px rgba(0,0,0,0.5);
+            z-index: 30;
+            backdrop-filter: blur(10px);
+            display: none; /* Hidden on splash screen */
+        }
+
+        .sidebar-title {
+            color: var(--text-muted);
+            font-size: 11px;
+            letter-spacing: 2px;
+            font-family: var(--font-mono);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            font-family: var(--font-heading);
+            font-size: 13px;
+            text-align: left;
+            padding: 15px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            letter-spacing: 1px;
+        }
+
+        .nav-btn i { font-size: 16px; width: 20px; text-align: center; }
+        
+        .nav-btn:hover {
+            background: rgba(79, 135, 135, 0.1);
+            color: var(--primary-light);
+            border: 1px solid rgba(79, 135, 135, 0.3);
+        }
+
+        .nav-btn.active {
+            background: rgba(79, 135, 135, 0.2);
+            color: var(--primary-light);
+            border: 1px solid var(--primary);
+            box-shadow: inset 0 0 15px rgba(79, 135, 135, 0.2);
+            border-left: 4px solid var(--primary-light);
+        }
+
+        /* Generic View Styling (Right Content Area) */
+        .main-content {
+            flex: 1;
+            position: relative;
+            height: 100%;
+        }
+
+        .view {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none; flex-direction: column;
+            padding: 20px; box-sizing: border-box;
+            background: radial-gradient(circle at center, rgba(15, 20, 25, 0.8) 0%, rgba(3, 5, 7, 0.95) 100%);
+        }
+        
+        .view-iframe {
+            padding: 0; margin: 0; overflow: hidden; border: none;
+            width: 100%; height: 100%; display: block;
+        }
+        
+        /* Iframe Containers Need No Padding to Fill Screen */
+        .iframe-container {
+            padding: 0;
+            background: transparent;
+        }
+
+        /* Notice Splash screen overrides */
+        #view-splash {
+            background: radial-gradient(circle at center, #0a1118 0%, #030507 100%);
+            /* Relies on .view.active to get display: flex */
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 1000;
+            pointer-events: auto;
+        }
+
+        .view.active { display: flex; animation: viewEnter 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes viewEnter {
+            from { opacity: 0; transform: scale(0.96) translateY(10px); filter: blur(4px); }
+            to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 40px;
+            background: linear-gradient(180deg, rgba(5,7,10,0.9) 0%, rgba(5,7,10,0.4) 100%);
+            backdrop-filter: var(--glass-blur);
+            border-bottom: 1px solid rgba(79, 135, 135, 0.2);
+            z-index: 40; position: relative;
+        }
+
+        .brand { display: flex; align-items: center; gap: 15px; }
+
+        .logo {
+            font-family: var(--font-heading); font-size: 26px; font-weight: 900;
+            color: var(--primary-light); text-shadow: var(--glow-primary);
+            letter-spacing: 3px;
+            display: flex; align-items: center; gap: 12px;
+        }
+
+        .logo i { font-size: 22px; }
+
+        .status-wrapper {
+            display: flex; gap: 20px; align-items: center;
+        }
+
+        .status-indicator {
+            display: flex; align-items: center; gap: 8px;
+            font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+            color: var(--success);
+            background: rgba(40, 199, 111, 0.08);
+            padding: 6px 16px; border-radius: 4px;
+            border: 1px solid rgba(40, 199, 111, 0.3);
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        .pulse {
+            width: 6px; height: 6px; background-color: var(--success);
+            border-radius: 50%; box-shadow: 0 0 10px var(--success);
+            animation: pulseAnim 2s infinite;
+        }
+
+        @keyframes pulseAnim {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 199, 111, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(40, 199, 111, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 199, 111, 0); }
+        }
+
+        .time-display {
+            font-family: var(--font-mono); font-size: 16px;
+            color: var(--text-main); letter-spacing: 2px;
+            background: rgba(255,255,255,0.05);
+            padding: 6px 12px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Main Content Container */
+        .container {
+            display: flex; flex: 1; padding: 40px; gap: 40px;
+            overflow: hidden; align-items: center; justify-content: center;
+        }
+
+        /* Glass Panel Styling */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px; position: relative;
+            box-shadow: var(--box-shadow-premium);
+            overflow: hidden; display: flex; flex-direction: column;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* --- INDUSTRIAL DASHBOARD LAYOUT --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            grid-template-rows: auto 1fr;
+            gap: 20px;
+            width: 100%; height: 100%;
+            padding: 20px;
+        }
+
+        .dashboard-topbar {
+            grid-column: 1 / -1;
+            display: flex; gap: 20px; align-items: center; justify-content: space-between;
+            background: var(--panel-bg); border: 1px solid var(--panel-border);
+            padding: 15px 30px; border-radius: 8px;
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .topbar-metric {
+            display: flex; flex-direction: column; align-items: flex-start;
+        }
+
+        .topbar-label { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); letter-spacing: 1px; }
+        .topbar-value { font-size: 18px; color: var(--primary-light); font-family: var(--font-mono); font-weight: bold; }
+        .topbar-value.err { color: var(--secondary); text-shadow: var(--glow-secondary); }
+
+        /* Data Box Container Template */
+        .data-box {
+            background: rgba(4, 7, 10, 0.85);
+            border: 1px solid rgba(79, 135, 135, 0.2);
+            border-radius: 8px;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        .data-box-header {
+            background: rgba(79, 135, 135, 0.1);
+            border-bottom: 1px solid rgba(79, 135, 135, 0.2);
+            padding: 10px 15px;
+            font-size: 11px; font-family: var(--font-mono);
+            letter-spacing: 2px; color: var(--text-muted);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .data-content { padding: 20px; flex: 1; display: flex; flex-direction: column; overflow-y: auto;}
+
+        /* Left Column: Diagnostics */
+        
+        /* Middle Column: Pipeline Engine */
+        .engine-display {
+            display: grid; grid-template-rows: 1fr 1fr; gap: 20px;
+        }
+
+        .dial-container {
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column; position: relative;
+        }
+
+        .dial-ring {
+            width: 180px; height: 180px;
+            border-radius: 50%;
+            border: 4px solid rgba(79, 135, 135, 0.1);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: inset 0 0 30px rgba(0,0,0,1);
+            position: relative;
+        }
+        
+        .dial-ring::after {
+            content: ''; position: absolute;
+            top: -4px; left: -4px; right: -4px; bottom: -4px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            border-top-color: var(--primary);
+            animation: spin 3s linear infinite;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .dial-value {
+            font-size: 48px; font-family: var(--font-mono);
+            font-weight: 700; color: var(--primary-light);
+            text-shadow: var(--glow-primary);
+        }
+
+        .verdict-panel {
+            background: rgba(0,0,0,0.6); border: 2px solid var(--text-muted);
+            padding: 30px; text-align: center; border-radius: 8px;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+
+        .verdict-text {
+            font-size: 52px; font-family: var(--font-heading); font-weight: 900;
+            color: var(--text-muted); letter-spacing: 8px; margin-top: 10px;
+        }
+
+        .verdict-panel.execute {
+            border-color: var(--success);
+            box-shadow: inset 0 0 40px rgba(91, 140, 106, 0.2);
+        }
+        .verdict-panel.execute .verdict-text {
+            color: var(--success); text-shadow: var(--glow-success);
+        }
+
+        .verdict-panel.abort {
+            border-color: var(--secondary);
+            box-shadow: inset 0 0 40px rgba(153, 43, 58, 0.2);
+        }
+        .verdict-panel.abort .verdict-text {
+            color: var(--secondary); text-shadow: var(--glow-secondary);
+        }
+
+        /* Right Column: Live Event Terminal */
+        .terminal-feed {
+            font-family: var(--font-mono); font-size: 11px;
+            line-height: 1.6; color: var(--text-muted);
+        }
+        .t-time { color: #555; margin-right: 8px;}
+        .t-src { color: var(--accent); margin-right: 8px;}
+        .t-msg { color: var(--text-main); }
+        .t-warn { color: var(--secondary); }
+        .terminal-block {
+            margin-bottom: 15px; padding-bottom: 15px;
+            border-bottom: 1px dashed rgba(255,255,255,0.05);
+        }
+        .metric:last-child { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+
+        .metric-label { color: var(--text-muted); }
+        .metric-value { font-weight: bold; font-size: 16px; }
+
+        /* Input Form */
+        .input-form-container {
+            width: 100%; max-width: 550px;
+            background: var(--panel-bg); backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--panel-border); border-radius: 16px; padding: 40px;
+        }
+
+        .form-group { margin-bottom: 25px; text-align: left; position: relative; }
+
+        .form-group label {
+            display: block; margin-bottom: 8px; color: var(--primary-light);
+            font-family: var(--font-mono); text-transform: uppercase; font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%; padding: 14px 16px;
+            background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-main); border-radius: 8px;
+            font-family: var(--font-mono); font-size: 15px;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary); outline: none;
+            background: rgba(79, 135, 135, 0.05);
+            box-shadow: 0 0 0 3px rgba(79, 135, 135, 0.15);
+        }
+
+        /* Buttons */
+        .btn-modern {
+            background: rgba(79, 135, 135, 0.1); border: 1px solid var(--primary);
+            color: var(--primary-light); padding: 12px 24px;
+            font-family: var(--font-heading); font-size: 14px; font-weight: 600;
+            border-radius: 6px; cursor: pointer !important; transition: all 0.3s ease;
+            text-transform: uppercase; letter-spacing: 1.5px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            position: relative; z-index: 2147483647;
+            pointer-events: auto !important;
+        }
+
+        .btn-modern:hover {
+            background: var(--primary); color: #000;
+            box-shadow: var(--glow-primary); transform: translateY(-2px);
+        }
+        
+        .btn-modern:active { transform: translateY(0); }
+
+        .splash-logo-mark, .splash-title, .splash-subtitle {
+            pointer-events: none;
+        }
+
+        .back-btn-overlay {
+            position: absolute; top: 30px; left: 40px; z-index: 50;
+        }
+
+        /* Splash Screen */
+        #view-splash {
+            justify-content: center; align-items: center; text-align: center;
+        }
+
+        .splash-logo-mark {
+            font-size: 64px; color: var(--primary); margin-bottom: 20px;
+            filter: drop-shadow(0 0 20px rgba(79, 135, 135, 0.5));
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .splash-title {
+            font-family: var(--font-heading); font-size: 5rem; font-weight: 900;
+            letter-spacing: 12px; margin-bottom: 5px;
+            background: linear-gradient(to right, #ffffff, var(--primary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(79, 135, 135, 0.3);
+        }
+        
+        .splash-subtitle {
+            font-family: var(--font-mono); font-size: 14px; letter-spacing: 6px;
+            color: var(--primary-light); margin-bottom: 50px; text-transform: uppercase;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(79, 135, 135, 0.4); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        /* --- System Graph Inline View --- */
+        .graph-layout {
+            display: flex; width: 100%; height: 100%; gap: 0; overflow: hidden;
+        }
+        .graph-controls-col {
+            width: 300px; background: rgba(5, 8, 12, 0.95);
+            border-right: 1px solid rgba(79,135,135,0.3);
+            display: flex; flex-direction: column;
+            z-index: 5;
+        }
+        .graph-col-header {
+            padding: 14px 18px;
+            font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px;
+            color: var(--text-muted); text-transform: uppercase;
+            background: rgba(79,135,135,0.08);
+            border-bottom: 1px solid rgba(79,135,135,0.2);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .graph-btn {
+            margin: 12px 16px 0;
+            background: rgba(79,135,135,0.1); border: 1px solid var(--primary);
+            color: var(--primary-light); padding: 12px;
+            font-family: var(--font-heading); font-size: 12px;
+            border-radius: 6px; cursor: pointer; transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+        .graph-btn:hover { background: var(--primary); color: #000; box-shadow: var(--glow-primary); }
+        .graph-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .graph-log-box {
+            flex: 1; overflow-y: auto; padding: 12px 16px;
+            font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
+        }
+        .graph-log-entry { margin-bottom: 6px; padding-bottom: 5px;
+            border-bottom: 1px dashed rgba(255,255,255,0.04);
+            line-height: 1.4;
+        }
+        .graph-log-time { color: var(--accent); margin-right: 6px; }
+        .graph-status-strip {
+            padding: 8px 16px;
+            background: rgba(0,0,0,0.5); border-top: 1px solid rgba(79,135,135,0.2);
+            font-family: var(--font-mono); font-size: 11px;
+            display: flex; gap: 20px; color: var(--text-muted);
+        }
+        .graph-status-strip span { color: var(--primary-light); font-weight: 700; margin-left: 4px; }
+        .graph-canvas-col {
+            flex: 1; position: relative; overflow: hidden;
+        }
+        #graph-3d-container {
+            width: 100%; height: 100%;
+        }
+        .graph-inspector-col {
+            width: 280px; background: rgba(5,8,12,0.95);
+            border-left: 1px solid rgba(79,135,135,0.3);
+            display: flex; flex-direction: column;
+            z-index: 5;
+        }
+        .graph-col-header {
+            padding: 14px 18px;
+            font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px;
+            color: var(--text-muted); text-transform: uppercase;
+            background: rgba(79,135,135,0.08);
+            border-bottom: 1px solid rgba(79,135,135,0.2);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .graph-inspector-body {
+            flex: 1; overflow-y: auto; padding: 16px;
+            font-family: var(--font-mono); font-size: 12px;
+        }
+        .graph-data-row {
+            display: flex; justify-content: space-between;
+            margin-bottom: 8px; background: rgba(0,0,0,0.25);
+            padding: 7px 10px; border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+        .graph-data-label { color: var(--text-muted); font-size: 10px; text-transform: uppercase; margin-top: 2px; }
+        .graph-data-val { color: var(--primary-light); font-weight: 700; font-size: 12px; text-align: right; max-width: 55%; word-break: break-word; }
+        .graph-no-sel { text-align: center; color: var(--text-muted); opacity: 0.5; margin-top: 40px; font-style: italic; }
+
+        /* Sample Pipelines Styling */
+        .sample-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .sample-card {
+            background: rgba(79, 135, 135, 0.05);
+            border: 1px solid rgba(79, 135, 135, 0.15);
+            border-radius: 12px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+        }
+        .sample-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            transform: translateX(-100%); transition: transform 0.6s;
+        }
+        .sample-card:hover::before { transform: translateX(100%); }
+        .sample-card:hover {
+            background: rgba(79, 135, 135, 0.1);
+            border-color: var(--primary);
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+        .sample-icon {
+            font-size: 36px;
+            color: var(--primary-light);
+            text-shadow: 0 0 15px rgba(112, 181, 181, 0.3);
+        }
+        .sample-info h3 {
+            font-family: var(--font-heading);
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+        .sample-info p {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+        .sample-tags {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .sample-tags span {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            background: rgba(0,0,0,0.4);
+            padding: 5px 12px;
+            border-radius: 4px;
+            color: var(--primary-light);
+            border: 1px solid rgba(79, 135, 135, 0.2);
+        }
+        .btn-sample {
+            margin-top: auto;
+            background: rgba(79, 135, 135, 0.1);
+            border: 1px solid rgba(79, 135, 135, 0.3);
+            color: var(--primary-light);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: var(--font-heading);
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        .sample-card:hover .btn-sample {
+            background: var(--primary);
+            color: #000;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Animated Background -->
+<div class="bg-grid"></div>
+<div class="bg-radar"></div>
+
+<!-- TOP NAVBAR -->
+<header class="top-navbar">
+    <div class="brand">
+        <div class="logo"><i class="fa-solid fa-layer-group"></i> HSARN</div>
+    </div>
+    <div class="status-wrapper">
+        <div class="status-indicator">
+            <div class="pulse"></div> UPLINK ESTABLISHED
+        </div>
+        <div class="time-display" id="clock">00:00:00</div>
+    </div>
+</header>
+
+<div id="app-container">
+    
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <nav class="sidebar" id="main-sidebar">
+        <div class="sidebar-title"><i class="fa-solid fa-server"></i> SUBSYSTEMS</div>
+        
+        <button class="nav-btn active" id="nav-dashboard" onclick="navigateTo('view-dashboard', this)">
+            <i class="fa-solid fa-chart-radar"></i> Mission Control
+        </button>
+        <button class="nav-btn" id="nav-input" onclick="navigateTo('view-input', this)">
+            <i class="fa-solid fa-tower-broadcast"></i> Data Ingestion
+        </button>
+        <button class="nav-btn" id="nav-autonomy" onclick="navigateTo('view-autonomy', this)">
+            <i class="fa-solid fa-jet-fighter-up"></i> Autonomy Fleet
+        </button>
+        <button class="nav-btn" id="nav-graph" onclick="navigateTo('view-graph', this)">
+            <i class="fa-solid fa-network-wired"></i> System Graph
+        </button>
+        <button class="nav-btn" id="nav-risk" onclick="navigateTo('view-risk', this)">
+            <i class="fa-solid fa-microchip"></i> Engine Assessor
+        </button>
+        <button class="nav-btn" id="nav-hci" onclick="navigateTo('view-hci', this)">
+            <i class="fa-solid fa-person-military-pointing"></i> HCI Command
+        </button>
+        <button class="nav-btn" id="nav-samples" onclick="navigateTo('view-samples', this)">
+            <i class="fa-solid fa-vial-circle-check"></i> Sample Pipelines
+        </button>
+    </nav>
+
+    <!-- MAIN DYNAMIC CONTENT AREA -->
+    <div class="main-content">
+
+    <!-- VIEW 1: SPLASH SCREEN -->
+    <div id="view-splash" class="view active">
+        <i class="fa-solid fa-shield-halved splash-logo-mark"></i>
+        <div class="splash-title">HSARN</div>
+        <div class="splash-subtitle">Tactical Command & Control</div>
+        
+        <div style="margin-top: 40px; display: flex; flex-direction: column; gap: 15px; align-items: center;">
+            <button class="btn-modern" id="btn-init-uplink" onclick="initializeSystem()" style="padding: 16px 40px; font-size: 16px; min-width: 250px;">
+                <i class="fa-solid fa-power-off"></i> INITIALIZE UPLINK
+            </button>
+            <div id="init-safety-fallback" style="display:none; color: var(--text-muted); font-size: 12px; font-family: var(--font-mono); cursor: pointer; text-decoration: underline;" onclick="initializeSystem(true)">
+                [!] SYSTEM HANG? ENGAGE OVERRIDE UPLINK (SAFETY MODE)
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: AUTONOMY -->
+    <div id="view-autonomy" class="view iframe-container">
+        <iframe class="view-iframe" data-src="aa_autonomy/index.html"></iframe>
+    </div>
+
+    <!-- VIEW: SYSTEM GRAPH -->
+    <div id="view-graph" class="view iframe-container">
+        <iframe class="view-iframe" data-src="world_model_builder/index.html"></iframe>
+    </div>
+
+    <!-- VIEW: RISK ASSESSOR -->
+    <div id="view-risk" class="view iframe-container">
+        <iframe class="view-iframe" data-src="hsarn/risk_assessment_engine/index.html"></iframe>
+    </div>
+
+    <!-- VIEW: HCI COMMAND INTERFACE -->
+    <div id="view-hci" class="view iframe-container">
+        <iframe class="view-iframe" data-src="HCI/final prototype 2.html"></iframe>
+    </div>
+
+    <!-- VIEW: SAMPLE PIPELINES -->
+    <div id="view-samples" class="view">
+        <div class="container" style="flex-direction: column; align-items: flex-start; justify-content: flex-start; overflow-y: auto;">
+            <div class="settings-header" style="margin-bottom: 30px; border-left: 4px solid var(--primary); padding-left: 20px;">
+                <h1 style="font-size: 28px; font-family: var(--font-heading); letter-spacing: 2px;">TACTICAL PIPELINE SIMULATOR</h1>
+                <p style="color: var(--text-muted); font-family: var(--font-body); font-size: 16px;">Test the HSARN Tactical Engine with curated disaster datasets and sensor signatures.</p>
+            </div>
+            
+            <div class="sample-grid">
+                <!-- Scenario 1: Earthquake -->
+                <div class="sample-card" onclick="runSampleScenario('earthquake')">
+                    <div class="sample-icon"><i class="fa-solid fa-house-crack"></i></div>
+                    <div class="sample-info">
+                        <h3>Earthquake Magnitude 7.2</h3>
+                        <p>High seismic signatures detected in Sector Delta. Multiple structural integrity alerts triggered.</p>
+                        <div class="sample-tags">
+                            <span>SEISMIC: 8.42g</span>
+                            <span>STRAIN: CRITICAL</span>
+                            <span>LOCATION: SECTOR-D</span>
+                        </div>
+                    </div>
+                    <button class="btn-sample">DRIVE PIPELINE & EVALUATE</button>
+                </div>
+
+                <!-- Scenario 2: Wildfire -->
+                <div class="sample-card" onclick="runSampleScenario('wildfire')">
+                    <div class="sample-icon"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                    <div class="sample-info">
+                        <h3>Wildfire Perimeter Breach</h3>
+                        <p>Extreme thermal spikes and rapid convection signatures identified by fleet scout drones.</p>
+                        <div class="sample-tags">
+                            <span>THERMAL: 450.0°C</span>
+                            <span>WIND: 18kn NW</span>
+                            <span>CONFIDENCE: 92%</span>
+                        </div>
+                    </div>
+                    <button class="btn-sample">DRIVE PIPELINE & EVALUATE</button>
+                </div>
+
+                <!-- Scenario 3: Chemical Breach -->
+                <div class="sample-card" onclick="runSampleScenario('chemical')">
+                    <div class="sample-icon"><i class="fa-solid fa-biohazard"></i></div>
+                    <div class="sample-info">
+                        <h3>Toxic Containment Leak</h3>
+                        <p>Radiation spikes and airborne toxicity detected in industrial zone. Assessing mask requirements.</p>
+                        <div class="sample-tags">
+                            <span>TOXICITY: 0.85ppm</span>
+                            <span>RADIATION: 120mSv</span>
+                            <span>POLICY: TIER-3</span>
+                        </div>
+                    </div>
+                    <button class="btn-sample">DRIVE PIPELINE & EVALUATE</button>
+                </div>
+                
+                <!-- Scenario 4: Structural Failure -->
+                <div class="sample-card" onclick="runSampleScenario('failure')">
+                    <div class="sample-icon"><i class="fa-solid fa-bridge-circle-exclamation"></i></div>
+                    <div class="sample-info">
+                        <h3>Major Foundation Failure</h3>
+                        <p>Structural monitoring sensors detecting micro-shifts in critical bypass infrastructure.</p>
+                        <div class="sample-tags">
+                            <span>SHIFT: +12.4mm</span>
+                            <span>LOAD: OVERLOAD</span>
+                            <span>RISK: ELEVATED</span>
+                        </div>
+                    </div>
+                    <button class="btn-sample">DRIVE PIPELINE & EVALUATE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 3: DASHBOARD -->
+    <div id="view-dashboard" class="view">
+        <div class="dashboard-grid">
+            
+            <!-- TOP DIAGNOSTIC BAR -->
+            <div class="dashboard-topbar">
+                <div class="topbar-metric">
+                    <span class="topbar-label"><i class="fa-solid fa-satellite-dish"></i> HYPER-SPECTRAL UPLINK</span>
+                    <span class="topbar-value" id="top-uplink">CONNECTED: 12ms</span>
+                </div>
+                <div class="topbar-metric">
+                    <span class="topbar-label"><i class="fa-solid fa-microchip"></i> COMPUTE LOAD</span>
+                    <span class="topbar-value">14.2%</span>
+                </div>
+                <div class="topbar-metric">
+                    <span class="topbar-label"><i class="fa-solid fa-memory"></i> ACTIVE MEMORY</span>
+                    <span class="topbar-value">4.2 TB / 12 TB</span>
+                </div>
+                <div class="topbar-metric">
+                    <span class="topbar-label"><i class="fa-solid fa-shield-halved"></i> SYSTEM INTEGRITY</span>
+                    <span class="topbar-value" style="color:var(--success)">NOMINAL</span>
+                </div>
+            </div>
+
+            <!-- LEFT COLUMN: DIAGNOSTICS & HARDWARE -->
+            <div class="data-box">
+                <div class="data-box-header"><span>// SENSOR INTEGRATION</span> <i class="fa-solid fa-tower-broadcast"></i></div>
+                <div class="data-content" id="list-sensors">
+                    <div class="metric"><span class="metric-label">ALPHA-7</span><span class="metric-value">ACTIVE</span></div>
+                    <div class="metric"><span class="metric-label">BETA-2</span><span class="metric-value" style="color:var(--warning)">DEGRADED</span></div>
+                    <div class="metric"><span class="metric-label">DELTA-9</span><span class="metric-value">ACTIVE</span></div>
+                    <div class="metric"><span class="metric-label">GAMMA-1</span><span class="metric-value">OFFLINE</span></div>
+                </div>
+            </div>
+
+            <!-- MIDDLE COLUMN: PIPELINE ENGINE -->
+            <div class="data-box" style="border-color: var(--primary);">
+                <div class="data-box-header" style="background: rgba(79, 135, 135, 0.2); color: var(--text-main);"><span>// TACTICAL ENGINE OUTPUT</span> <i class="fa-solid fa-crosshairs"></i></div>
+                <div class="data-content engine-display">
+                    
+                    <div style="display: flex; justify-content: space-around; align-items: center;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); margin-bottom: 5px; letter-spacing: 2px;">ACTIVE PAYLOAD</div>
+                            <div id="dash-payload" style="font-size: 20px; font-weight: bold; color: var(--primary-light); font-family: var(--font-heading);">STANDING BY</div>
+                        </div>
+                        <div class="dial-container">
+                            <div style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); margin-bottom: 5px; letter-spacing: 2px;">GLOBAL RISK LEVEL</div>
+                            <div class="dial-ring">
+                                <div class="dial-value" id="dash-risk">--%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="verdict-panel" id="dash-verdict-box">
+                        <div style="font-size: 12px; color: var(--text-main); font-family: var(--font-mono); letter-spacing: 2px;">RECOMMENDED ACTION</div>
+                        <div class="verdict-text" id="dash-verdict-msg">AWAITING</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: LIVE EVENT CONSOLE -->
+            <div class="data-box">
+                <div class="data-box-header"><span>// LIVE TERMINAL</span> <i class="fa-solid fa-terminal"></i></div>
+                <div class="data-content terminal-feed" id="dash-terminal">
+                    <div class="terminal-block">
+                        <span class="t-time">[00:00:01]</span> <span class="t-src">[SYS]</span> <span class="t-msg">Initialization sequence complete.</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- VIEW 4: INPUT -->
+    <div id="view-input" class="view">
+        <div class="container">
+            <div class="input-form-container">
+                <div class="settings-header" style="margin-bottom: 30px;">
+                    <h1 style="font-size: 24px;">MANUAL INJECTION</h1>
+                    <p>Override environmental data stream</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>Sensor Identity</label>
+                    <input id="inp-sensor-id" type="text" placeholder="e.g. ALPHA-UNIT-7">
+                </div>
+                <div class="form-group">
+                    <label>Telemetry Type</label>
+                    <select id="inp-sensor-type">
+                        <option>Seismic Activity</option>
+                        <option>Thermal Imaging</option>
+                        <option>Radiation Spike</option>
+                        <option>Structural Intg.</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Calibrated Value</label>
+                    <input id="inp-sensor-value" type="number" placeholder="0.000">
+                </div>
+                
+                <div style="margin-top: 35px; text-align: center;">
+                    <button class="btn-modern" style="width: 100%;" onclick="submitInput()">
+                        <i class="fa-solid fa-satellite-dish"></i> TRANSMIT PACKET
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </div> <!-- End Main Content -->
+</div> <!-- End App Container -->
+
+<script>
+    // Clock
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', { hour12: false }) + ' Z';
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    // Navigation
+    function navigateTo(viewId, btnElement) {
+        console.log('navigateTo called with viewId:', viewId);
+        
+        // Handle Dashboard Polling based on visibility
+        if (viewId === 'view-dashboard') {
+            startDashboardPolling();
+        } else {
+            stopDashboardPolling();
+        }
+
+        // Toggle view visibility
+        document.querySelectorAll('.view, .view-iframe').forEach(el => {
+            if (el.classList.contains('active')) {
+                el.classList.remove('active');
+            }
+        });
+        
+        const target = document.getElementById(viewId);
+        if (target) {
+            target.classList.add('active');
+
+            // --- LAZY LOADING LOGIC ---
+            const iframe = target.querySelector('iframe.view-iframe');
+            if (iframe && iframe.dataset.src && !iframe.src) {
+                console.log('Lazy loading iframe for:', viewId);
+                iframe.src = iframe.dataset.src;
+                iframe.classList.add('active');
+            }
+            
+            // Toggle Backgrounds based on frame context
+            if(viewId === 'view-dashboard' || viewId === 'view-input') {
+                document.querySelector('.bg-grid').style.display = 'block';
+                document.querySelector('.bg-radar').style.display = 'block';
+            } else {
+                document.querySelector('.bg-grid').style.display = 'none';
+                document.querySelector('.bg-radar').style.display = 'none';
+            }
+
+            if (viewId === 'view-graph') {
+                if (typeof initGraph3D === 'function') {
+                    setTimeout(initGraph3D, 100);
+                }
+            }
+        } else {
+            console.error('Target view not found:', viewId);
+        }
+
+        // Toggle Active Sidebar Highlight
+        if (btnElement) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.classList.contains('active')) {
+                    btn.classList.remove('active');
+                }
+            });
+            btnElement.classList.add('active');
+        }
+    }
+
+    // Initialize System Button (Splash Screen)
+    function initializeSystem(isForced = false) {
+        try {
+            console.log('initializeSystem called. Forced:', isForced);
+            
+            const sidebar = document.getElementById('main-sidebar');
+            if (sidebar) sidebar.style.display = 'flex';
+            
+            // Show safety fallback if it takes too long
+            if (!isForced) {
+                setTimeout(() => {
+                    const fallback = document.getElementById('init-safety-fallback');
+                    if (fallback) fallback.style.display = 'block';
+                }, 3000);
+            }
+
+            navigateTo('view-dashboard', document.getElementById('nav-dashboard'));
+            
+            // Start the actual data feed from background services
+            startDashboardPolling();
+            console.log('Dashboard polling started');
+        } catch (e) {
+            console.error('Error during system initialization:', e);
+            alert('An error occurred during initialization. Please check the console for details.');
+        }
+    }
+
+    // Mock Polling
+    let pollInterval;
+    const statusDisp = document.getElementById('status-display');
+
+    async function fetchStatus() {
+        try {
+            const res = await fetch('http://127.0.0.1:8000/api/v1/status');
+            if(!res.ok) throw new Error("API Offline");
+            const data = await res.json();
+            // In reality this parses JSON. For the demo:
+            statusDisp.innerHTML = `
+                <div class="metric"><span class="metric-label">SYSTEM STATE</span> <span class="metric-value" style="color: var(--primary);">${data.state}</span></div>
+                <div class="metric"><span class="metric-label">RISK LEVEL</span> <span class="metric-value" style="color: ${data.risk > 0.5 ? 'var(--secondary)' : 'var(--success)'};">${(data.risk * 100).toFixed(1)}%</span></div>
+            `;
+        } catch (e) {
+            statusDisp.innerHTML = `<div style="color: var(--secondary); font-family: var(--font-mono); font-size:13px; text-align:center;">[ERR] UPLINK SEVERED: MOCK TELEMENTRY DISPLAYED</div>
+            <div class="metric" style="margin-top:15px;"><span class="metric-label">SYSTEM STATE</span> <span class="metric-value" style="color: var(--primary);">NOMINAL</span></div>
+            <div class="metric"><span class="metric-label">RISK LEVEL</span> <span class="metric-value" style="color: var(--success);">14.2%</span></div>
+            <div class="metric"><span class="metric-label">CONFIDENCE</span> <span class="metric-value" style="color: var(--primary-light);">89.1%</span></div>`;
+        }
+    }
+
+    function startDashboardPolling() {
+        if (pollInterval) clearInterval(pollInterval);
+        fetchStatus();
+        pollInterval = setInterval(fetchStatus, 3000);
+    }
+    function stopDashboardPolling() {
+        if (pollInterval) {
+            clearInterval(pollInterval);
+            pollInterval = null;
+        }
+    }
+
+    // Input Submission -> Triggers Pipeline
+    async function submitInput() {
+        const btn = document.querySelector('.btn-modern');
+        const origContent = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> TRANSMITTING & PROCESSING...';
+        
+        const sensorId = document.getElementById('inp-sensor-id').value || "UNKNOWN";
+        const sensorType = document.getElementById('inp-sensor-type').value;
+        const sensorValue = parseFloat(document.getElementById('inp-sensor-value').value) || 0.0;
+
+        const data = {
+            sensor_id: sensorId,
+            type: sensorType,
+            value: sensorValue
+        };
+
+        try {
+            // Trigger actual Electron IPC -> run_pipeline.py
+            const result = await window.electronAPI.submitSensorData(data);
+
+            if (result.success && result.full_result) {
+                // Update Dashboard with pipeline output
+                const res = result.full_result;
+                
+                let recommendation = "N/A";
+                if(res.autonomy_recommendation) recommendation = res.autonomy_recommendation.recommended_action;
+                
+                let riskScoreNum = 0;
+                if(res.risk_assessment) riskScoreNum = (res.risk_assessment.risk_score * 100);
+                let riskScoreStr = riskScoreNum.toFixed(1) + "%";
+                
+                // Update Active Payload
+                document.getElementById('dash-payload').innerText = "UNIT " + sensorId;
+                
+                // Update Risk Dial
+                const dialValue = document.getElementById('dash-risk');
+                dialValue.innerText = riskScoreStr;
+                if (riskScoreNum > 75) dialValue.style.color = "var(--secondary)";
+                else if (riskScoreNum > 40) dialValue.style.color = "var(--warning)";
+                else dialValue.style.color = "var(--success)";
+
+                // Update Verdict Panel
+                const verdictBox = document.getElementById('dash-verdict-box');
+                const verdictMsg = document.getElementById('dash-verdict-msg');
+                verdictMsg.innerText = res.final_decision;
+                
+                verdictBox.className = 'verdict-panel'; // reset classes
+                if (res.final_decision === 'EXECUTE') {
+                    verdictBox.classList.add('execute');
+                } else if (res.final_decision === 'ABORT') {
+                    verdictBox.classList.add('abort');
+                }
+
+                // Append to Terminal feed
+                const terminal = document.getElementById('dash-terminal');
+                const time = new Date().toLocaleTimeString('en-US', {hour12:false});
+                
+                let logMsg = `Processed payload. Auto-Task: <span class="t-warn">${recommendation}</span>.`;
+                if(res.risk_assessment && res.risk_assessment.justification) {
+                     logMsg += ` Justification: ${res.risk_assessment.justification[0] || ''}`;
+                }
+
+                const newLog = document.createElement('div');
+                newLog.className = 'terminal-block';
+                newLog.innerHTML = `<span class="t-time">[${time}]</span> <span class="t-src">[PIPELINE]</span> <span class="t-msg">${logMsg}</span>`;
+                terminal.appendChild(newLog);
+                terminal.scrollTop = terminal.scrollHeight; // Auto-scroll
+
+                btn.innerHTML = origContent;
+                document.getElementById('inp-sensor-id').value = '';
+                document.getElementById('inp-sensor-value').value = '';
+                
+                // Jump to dashboard and activate sidebar icon
+                setTimeout(() => navigateTo('view-dashboard', document.getElementById('nav-dashboard')), 300);
+            } else {
+                alert("PIPELINE ERROR:\n" + result.message);
+                btn.innerHTML = origContent;
+            }
+        } catch (e) {
+            alert("TRANSMISSION FAILED: " + e.message);
+            btn.innerHTML = origContent;
+        }
+    }
+
+    // Sample Scenario Runner
+    async function runSampleScenario(type) {
+        let payload = {};
+        switch(type) {
+            case 'earthquake':
+                payload = { sensor_id: 'QUAKE-SEN-9', type: 'Seismic Activity', value: 8.42 };
+                break;
+            case 'wildfire':
+                payload = { sensor_id: 'THERM-UAV-4', type: 'Thermal Imaging', value: 450.0 };
+                break;
+            case 'chemical':
+                payload = { sensor_id: 'CHEM-NODE-7', type: 'Radiation Spike', value: 0.85 };
+                break;
+            case 'failure':
+                payload = { sensor_id: 'STRUCT-SEN-2', type: 'Structural Intg.', value: 12.4 };
+                break;
+        }
+        
+        console.log('Running tactical simulation:', type, payload);
+        
+        // Populate the input form for visualization
+        document.getElementById('inp-sensor-id').value = payload.sensor_id;
+        document.getElementById('inp-sensor-type').value = payload.type;
+        document.getElementById('inp-sensor-value').value = payload.value;
+        
+        // Trigger the actual submission logic
+        await submitInput();
+    }
+        // Listen for graph updates from Main
+        window.electronAPI.onUpdateGraph((graph) => {
+            console.log('Main process sent update-graph event');
+        });
+        window.electronAPI.onLogMessage((msg) => {
+            console.log('Main process sent log-message:', msg);
+        });
+
+        // Default inspector state
+        const inspector = document.getElementById('graph-inspector');
+        if (inspector) {
+            inspector.innerHTML = '<div class="graph-no-sel"><i class="fa-solid fa-hand-pointer" style="font-size:24px;display:block;margin-bottom:12px;"></i>Hover a node to inspect</div>';
+        }
+    // End of Script
+</script>
+</body>
+</html>

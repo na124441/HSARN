@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bayesian Risk Calculator (HSARN demo)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+        <i class="fa-solid fa-microchip"></i> HSARN Bayesian Risk Engine
+    </div>
+    <div class="header-stats">
+        <i class="fa-solid fa-shield-halved"></i> BAYESIAN NETWORK ONLINE
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="left-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <i class="fa-solid fa-sliders"></i> Evidence Configuration
+        </div>
+        <div class="panel-body">
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Structural Integrity (B_intact)</span>
+              <span id="v_intact">0.75</span>
+            </div>
+            <input type="range" id="s_intact" min="0" max="1" step="0.01" value="0.75">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Flood Depth (B_flood)</span>
+              <span id="v_flood">0.15</span>
+            </div>
+            <input type="range" id="s_flood" min="0" max="1" step="0.01" value="0.15">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Seismic Intensity (B_seismic)</span>
+              <span id="v_seismic">0.30</span>
+            </div>
+            <input type="range" id="s_seismic" min="0" max="1" step="0.01" value="0.30">
+          </div>
+
+          <button id="computeBtn"><i class="fa-solid fa-bolt"></i> Compute Risk</button>
+        </div>
+      </div>
+
+      <div class="panel" style="flex: 1;">
+        <div class="panel-header">
+          <i class="fa-solid fa-square-poll-vertical"></i> Inference Results
+        </div>
+        <div class="panel-body" style="gap: 15px;">
+          <div class="result-display">
+            <span class="risk-label">Overall Evaluated Risk</span>
+            <span class="risk-value" id="riskValue">-- %</span>
+          </div>
+          <pre id="explanation">Waiting for evidence evaluation...</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="panel" style="height: 100%;">
+        <div class="panel-header">
+          <i class="fa-solid fa-diagram-project"></i> Network Topology
+        </div>
+        <div id="graph-container">
+          <svg id="graph"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="renderer.js"></script>
+  <script>
+    // Keep the numeric display next to each slider in sync
+    const sliders = ['intact','flood','seismic'];
+    sliders.forEach(name => {
+      const s = document.getElementById(`s_${name}`);
+      const v = document.getElementById(`v_${name}`);
+      s.addEventListener('input', () => {
+        v.textContent = parseFloat(s.value).toFixed(2);
+      });
+    });
+  </script>
+</body>
+</html>

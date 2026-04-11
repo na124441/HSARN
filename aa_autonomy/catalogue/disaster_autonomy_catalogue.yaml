@@ -1,0 +1,554 @@
+tasks:
+  - disaster: earthquake
+    name: RapidDamageAssessment
+    importance: 8
+  - disaster: earthquake
+    name: StructuralIntegrityEvaluation
+    importance: 8
+  - disaster: earthquake
+    name: SearchAndRescue
+    importance: 10
+  - disaster: earthquake
+    name: DebrisClearing
+    importance: 7
+  - disaster: earthquake
+    name: MedicalTriage
+    importance: 9
+  - disaster: earthquake
+    name: ShelterSetup
+    importance: 7
+  - disaster: earthquake
+    name: InfrastructureRestoration
+    importance: 7
+
+  - disaster: flood
+    name: FloodExtentMapping
+    importance: 8
+  - disaster: flood
+    name: WaterLevelMonitoring
+    importance: 6
+  - disaster: flood
+    name: EvacuationOfAtRiskPopulations
+    importance: 10
+  - disaster: flood
+    name: SandbagDeployment
+    importance: 7
+  - disaster: flood
+    name: PumpInstallationAndOperation
+    importance: 9
+  - disaster: flood
+    name: RescueOfEntrappedVictims
+    importance: 10
+  - disaster: flood
+    name: DistributionOfCleanWaterAndFood
+    importance: 7
+  - disaster: flood
+    name: PostFloodDamageAssessment
+    importance: 7
+
+  - disaster: fire
+    name: HotSpotDetection
+    importance: 7
+  - disaster: fire
+    name: ContainmentLineEstablishment
+    importance: 9
+  - disaster: fire
+    name: AerialWaterDrop
+    importance: 9
+  - disaster: fire
+    name: FireRetardantApplication
+    importance: 8
+  - disaster: fire
+    name: StructureProtection
+    importance: 8
+  - disaster: fire
+    name: VictimEvacuation
+    importance: 10
+  - disaster: fire
+    name: PostFireAssessment
+    importance: 7
+  - disaster: fire
+    name: ReEntrySafetyCheck
+    importance: 7
+
+  - disaster: hurricane
+    name: StormSurgeMapping
+    importance: 7
+  - disaster: hurricane
+    name: WindDamageAssessment
+    importance: 7
+  - disaster: hurricane
+    name: CoastalEvacuation
+    importance: 10
+  - disaster: hurricane
+    name: PowerRestoration
+    importance: 9
+  - disaster: hurricane
+    name: ShelterDeployment
+    importance: 7
+  - disaster: hurricane
+    name: SandbagInstallation
+    importance: 7
+  - disaster: hurricane
+    name: DebrisRemoval
+    importance: 9
+  - disaster: hurricane
+    name: DistributionOfAid
+    importance: 7
+
+  - disaster: tornado
+    name: DamageInspection
+    importance: 7
+  - disaster: tornado
+    name: DebrisClearance
+    importance: 9
+  - disaster: tornado
+    name: SearchAndRescue
+    importance: 10
+  - disaster: tornado
+    name: ShelterProvision
+    importance: 7
+  - disaster: tornado
+    name: PowerRestoration
+    importance: 8
+  - disaster: tornado
+    name: MedicalTriage
+    importance: 9
+  - disaster: tornado
+    name: SituationReport
+    importance: 6
+
+  - disaster: tsunami
+    name: CoastalInundationMapping
+    importance: 8
+  - disaster: tsunami
+    name: ImmediateEvacuation
+    importance: 10
+  - disaster: tsunami
+    name: SearchAndRescue
+    importance: 10
+  - disaster: tsunami
+    name: TemporaryShelterSetup
+    importance: 7
+  - disaster: tsunami
+    name: WaterPurification
+    importance: 8
+  - disaster: tsunami
+    name: DamageAssessment
+    importance: 7
+  - disaster: tsunami
+    name: InfrastructureRestoration
+    importance: 8
+  - disaster: tsunami
+    name: PostEventReview
+    importance: 6
+
+  - disaster: landslide
+    name: SlopeStabilityAssessment
+    importance: 8
+  - disaster: landslide
+    name: DebrisRemoval
+    importance: 9
+  - disaster: landslide
+    name: RoadReopening
+    importance: 7
+  - disaster: landslide
+    name: EvacuationOfAtRiskAreas
+    importance: 10
+  - disaster: landslide
+    name: StructuralInspection
+    importance: 7
+  - disaster: landslide
+    name: WaterControl
+    importance: 8
+  - disaster: landslide
+    name: CommunitySafetyBriefing
+    importance: 6
+
+  - disaster: volcanic_eruption
+    name: AshFallMonitoring
+    importance: 8
+  - disaster: volcanic_eruption
+    name: GasEmissionDetection
+    importance: 8
+  - disaster: volcanic_eruption
+    name: EvacuationOrders
+    importance: 10
+  - disaster: volcanic_eruption
+    name: ShelterSetup
+    importance: 7
+  - disaster: volcanic_eruption
+    name: AirQualityAssessment
+    importance: 7
+  - disaster: volcanic_eruption
+    name: InfrastructureProtection
+    importance: 8
+
+  - disaster: volcanic_eruption
+    name: PostEruptionRecovery
+    importance: 7
+
+  - disaster: chemical_spill
+    name: HazardIdentification
+    importance: 9
+  - disaster: chemical_spill
+    name: Containment
+    importance: 10
+  - disaster: chemical_spill
+    name: Decontamination
+    importance: 9
+  - disaster: chemical_spill
+    name: Evacuation
+    importance: 10
+  - disaster: chemical_spill
+    name: PublicWarning
+    importance: 8
+  - disaster: chemical_spill
+    name: MedicalTreatment
+    importance: 9
+  - disaster: chemical_spill
+    name: EnvironmentalMonitoring
+    importance: 7
+  - disaster: chemical_spill
+    name: IncidentClosureReport
+    importance: 6
+
+  - disaster: pandemic
+    name: DiseaseSurveillance
+    importance: 9
+  - disaster: pandemic
+    name: TestingAndContactTracing
+    importance: 9
+  - disaster: pandemic
+    name: VaccinationCampaign
+    importance: 9
+  - disaster: pandemic
+    name: ResourceDistribution
+    importance: 8
+  - disaster: pandemic
+    name: HospitalCapacityManagement
+    importance: 9
+  - disaster: pandemic
+    name: PublicCommunication
+    importance: 8
+  - disaster: pandemic
+    name: MobilityRestrictions
+    importance: 7
+  - disaster: pandemic
+    name: PostPandemicRecovery
+    importance: 7
+
+  - disaster: mass_casualty
+    name: RapidTriage
+    importance: 10
+  - disaster: mass_casualty
+    name: Stabilisation
+    importance: 9
+  - disaster: mass_casualty
+    name: VictimTransport
+    importance: 9
+  - disaster: mass_casualty
+    name: ResourceAllocation
+    importance: 8
+  - disaster: mass_casualty
+    name: FieldHospitalSetup
+    importance: 9
+  - disaster: mass_casualty
+    name: SituationReport
+    importance: 6
+  - disaster: mass_casualty
+    name: AfterActionReview
+    importance: 6
+
+  - disaster: building_collapse
+    name: DamageAssessment
+    importance: 8
+  - disaster: building_collapse
+    name: StructuralInspection
+    importance: 8
+  - disaster: building_collapse
+    name: RescueOperation
+    importance: 10
+  - disaster: building_collapse
+    name: DebrisRemoval
+    importance: 9
+  - disaster: building_collapse
+    name: TemporaryShoring
+    importance: 8
+  - disaster: building_collapse
+    name: SafetyInspection
+    importance: 7
+  - disaster: building_collapse
+    name: RestorationPlanning
+    importance: 7
+
+  - disaster: winter_storm
+    name: SnowRemoval
+    importance: 9
+  - disaster: winter_storm
+    name: RoadSalting
+    importance: 8
+  - disaster: winter_storm
+    name: PowerRestoration
+    importance: 8
+  - disaster: winter_storm
+    name: ShelterHeatingProvision
+    importance: 7
+  - disaster: winter_storm
+    name: SituationReport
+    importance: 6
+  - disaster: winter_storm
+    name: RoadSafetyInspection
+    importance: 7
+  - disaster: winter_storm
+    name: CommunityAidDistribution
+    importance: 7
+
+resources:
+  - disaster: earthquake
+    type: UAV
+    model: DJI Matrice 300 RTK
+    importance: 9
+  - disaster: earthquake
+    type: GroundRobot
+    model: Boston Dynamics Spot
+    importance: 9
+  - disaster: earthquake
+    type: SeismicSensor
+    model: Nanometrics Trillium 120
+    importance: 6
+  - disaster: earthquake
+    type: StructuralHealthMonitor
+    model: Vibracore‑S wireless accelerometer
+    importance: 7
+  - disaster: earthquake
+    type: MedicalKit
+    model: WHO Rapid‑Response Pack
+    importance: 10
+  - disaster: earthquake
+    type: PortableGenerator
+    model: Honda EU70i
+    importance: 8
+  - disaster: earthquake
+    type: EmergencyShelterKit
+    model: FEMA 10‑person Tent System
+    importance: 7
+
+  - disaster: flood
+    type: RescueBoat
+    model: Zodiac RIB‑12‑ft
+    importance: 10
+  - disaster: flood
+    type: AmphibiousVehicle
+    model: Toyota 4×4 L‑Series
+    importance: 9
+  - disaster: flood
+    type: Hovercraft
+    model: Air‑Cushion Mk‑II
+    importance: 8
+  - disaster: flood
+    type: UAV
+    model: DJI Mavic 3T
+    importance: 8
+  - disaster: flood
+    type: PortablePump
+    model: Grundfos SP‑S 5 kW
+    importance: 9
+  - disaster: flood
+    type: InflatableBarrier
+    model: AquaBarrier 30 m section
+    importance: 7
+  - disaster: flood
+    type: MedicalKit
+    model: WHO Flood‑Kit
+    importance: 10
+  - disaster: flood
+    type: WaterPurifier
+    model: Katadyn HTECH
+    importance: 8
+
+  - disaster: fire
+    type: Helicopter
+    model: Bell 206L‑3
+    importance: 10
+  - disaster: fire
+    type: FixedWingWaterBomber
+    model: BAE 146‑Fire
+    importance: 9
+  - disaster: fire
+    type: UAV
+    model: DJI Matrice 300 RTK
+    importance: 9
+  - disaster: fire
+    type: FireEngine
+    model: Pierce Trend LS
+    importance: 9
+  - disaster: fire
+    type: WildlandEngine
+    model: Mack EF‑600
+    importance: 8
+  - disaster: fire
+    type: FireRetardantDispenser
+    model: ELR‑900
+    importance: 7
+  - disaster: fire
+    type: PersonalProtectionEquipment
+    model: Standard SCBA Set
+    importance: 9
+  - disaster: fire
+    type: FirefighterTeam
+    size: 4
+    importance: 10
+  - disaster: fire
+    type: MedicalKit
+    model: WHO Burn‑Kit
+    importance: 10
+
+  - disaster: hurricane
+    type: Helicopter
+    model: Bell 412 EP (SAR)
+    importance: 10
+  - disaster: hurricane
+    type: UAV
+    model: SenseFly eBee X
+    importance: 8
+  - disaster: hurricane
+    type: RescueBoat
+    model: Zodiac RIB‑12‑ft
+    importance: 9
+  - disaster: hurricane
+    type: PortableGenerator
+    model: Honda EU70i
+    importance: 8
+  - disaster: hurricane
+    type: EmergencyShelterKit
+    model: FEMA 10‑person Tent System
+    importance: 7
+  - disaster: hurricane
+    type: SandbagBaggingSystem
+    model: Rapid‑Bag 120 bags/min
+    importance: 7
+  - disaster: hurricane
+    type: WaterPurifier
+    model: Lifestraw Family 2
+    importance: 7
+  - disaster: hurricane
+    type: MedicalKit
+    model: WHO Rapid‑Response Pack
+    importance: 10
+
+  - disaster: tornado
+    type: UAV
+    model: DJI Mavic 3T
+    importance: 8
+  - disaster: tornado
+    type: GroundRobot
+    model: Boston Dynamics Spot
+    importance: 9
+  - disaster: tornado
+    type: PortableGenerator
+    model: Honda EU70i
+    importance: 8
+  - disaster: tornado
+    type: EmergencyShelterKit
+    model: FEMA 10‑person Tent System
+    importance: 7
+  - disaster: tornado
+    type: MedicalKit
+    model: WHO Rapid‑Response Pack
+    importance: 10
+  - disaster: tornado
+    type: DebrisRemovalEquipment
+    model: MiniExcavator 5 ton
+    importance: 8
+  - disaster: tornado
+    type: StructuralHealthMonitor
+    model: Vibracore‑S wireless accelerometer
+    importance: 7
+
+  - disaster: tsunami
+    type: RescueBoat
+    model: Zodiac RIB‑12‑ft
+    importance: 10
+  - disaster: tsunami
+    type: AmphibiousVehicle
+    model: Toyota 4×4 L‑Series
+    importance: 9
+  - disaster: tsunami
+    type: UAV
+    model: DJI Matrice 300 RTK
+    importance: 9
+  - disaster: tsunami
+    type: PortableGenerator
+    model: Honda EU70i
+    importance: 8
+  - disaster: tsunami
+    type: EmergencyShelterKit
+    model: FEMA 10‑person Tent System
+    importance: 7
+  - disaster: tsunami
+    type: WaterPurifier
+    model: Katadyn HTECH
+    importance: 8
+  - disaster: tsunami
+    type: MedicalKit
+    model: WHO Rapid‑Response Pack
+    importance: 10
+
+  - disaster: landslide
+    type: UAV
+    model: DJI Mavic 3T
+    importance: 8
+  - disaster: landslide
+    type: GroundRobot
+    model: ExcavatorBot 2‑ton
+    importance: 9
+  - disaster: landslide
+    type: GeotechnicalSensor
+    model: InclineMeter Pro
+    importance: 7
+  - disaster: landslide
+    type: PortablePump
+    model: Grundfos SP‑S 5 kW
+    importance: 9
+  - disaster: landslide
+    type: PortableGenerator
+    model: Honda EU70i
+    importance: 8
+  - disaster: landslide
+    type: MedicalKit
+    model: WHO Rapid‑Response Pack
+    importance: 10
+  - disaster: landslide
+    type: EmergencyShelterKit
+    model: FEMA 10‑person Tent System
+    importance: 7
+
+  - disaster: volcanic_eruption
+    type: UAV
+    model: DJI Matrice 300 RTK (thermal)
+    importance: 9
+  - disaster: volcanic_eruption
+    type: GasSensor
+    model: Multi‑Gas Analyzer Pro
+    importance: 8
+  - disaster: volcanic_eruption
+    type: ProtectiveSuit
+    model: HazMat Level‑B Suit
+    importance: 9
+  - disaster: volcanic_eruption
+    type: PortableDecontaminationUnit
+    model: DeconStation X
+    importance: 8
+  - disaster: volcanic_eruption
+    type: MedicalKit
+    model: WHO Rapid‑Response Pack
+    importance: 10
+  - disaster: volcanic_eruption
+    type: EmergencyShelterKit
+    model: FEMA 10‑person Tent System
+    importance: 7
+  - disaster: volcanic_eruption
+    type: PortableGenerator
+    model: Honda EU70i
+    importance: 8

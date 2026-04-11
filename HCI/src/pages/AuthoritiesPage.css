@@ -1,0 +1,20 @@
+.authorities-page {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.page-header h1 {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  color: var(--primary);
+  margin: 0;
+  text-shadow: var(--glow-primary);
+}

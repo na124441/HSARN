@@ -1,0 +1,142 @@
+[
+    {
+        "sample_id": "real_sample_001",
+        "timestamp": "2024-03-15T10:00:00Z",
+        "lidar_data": [
+            [
+                0.1,
+                0.2,
+                0.3,
+                0.5
+            ],
+            [
+                0.4,
+                0.5,
+                0.6,
+                0.7
+            ]
+        ],
+        "seismic_data": [
+            {
+                "acceleration": 0.05,
+                "velocity": 15.2,
+                "displacement": 0.1,
+                "timestamp": "2024-03-15T09:59:59Z"
+            },
+            {
+                "acceleration": 0.06,
+                "velocity": 15.5,
+                "displacement": 0.2,
+                "timestamp": "2024-03-15T10:00:00Z"
+            }
+        ],
+        "text_data": {
+            "summary": "Initial sensor readings are nominal. No immediate concerns.",
+            "keywords": [
+                "nominal",
+                "stable"
+            ]
+        }
+    },
+    {
+        "sample_id": "real_sample_002",
+        "timestamp": "2024-03-15T11:30:00Z",
+        "lidar_data": [
+            [
+                0.1,
+                0.2,
+                0.3,
+                0.5
+            ],
+            [
+                0.4,
+                0.5,
+                0.6,
+                0.7
+            ],
+            [
+                0.7,
+                0.8,
+                0.9,
+                0.9
+            ],
+            [
+                1,
+                1.1,
+                1.2,
+                0.8
+            ],
+            [
+                1.3,
+                1.4,
+                1.5,
+                0.6
+            ],
+            [
+                1.6,
+                1.7,
+                1.8,
+                0.4
+            ],
+            [
+                1.9,
+                2,
+                2.1,
+                0.2
+            ],
+            [
+                2.2,
+                2.3,
+                2.4,
+                0.1
+            ]
+        ],
+        "seismic_data": [
+            {
+                "acceleration": 0.15,
+                "velocity": 18.2,
+                "displacement": 0.5,
+                "timestamp": "2024-03-15T11:29:59Z"
+            },
+            {
+                "acceleration": 0.26,
+                "velocity": 19.5,
+                "displacement": 0.8,
+                "timestamp": "2024-03-15T11:30:00Z"
+            },
+            {
+                "acceleration": 0.17,
+                "velocity": 18.8,
+                "displacement": 0.6,
+                "timestamp": "2024-03-15T11:30:01Z"
+            },
+            {
+                "acceleration": 0.18,
+                "velocity": 19.1,
+                "displacement": 0.7,
+                "timestamp": "2024-03-15T11:30:02Z"
+            }
+        ],
+        "text_data": {
+            "summary": "Recent sensor readings indicate increased seismic activity near the foundation. LiDAR scans show minor structural shifts in the north wall. Evacuation protocols are being reviewed.",
+            "keywords": [
+                "seismic",
+                "structural shifts",
+                "evacuation",
+                "north wall"
+            ]
+        }
+    },
+    {
+        "sensor_id": "SEISMIC-011",
+        "sensor_type": "Seismic Magnitude",
+        "value": 10,
+        "timestamp": "2026-03-14T14:25:09.311Z"
+    },
+    {
+        "sensor_id": "Seismic : 12",
+        "sensor_type": "Seismic Magnitude",
+        "value": 13,
+        "timestamp": "2026-03-14T14:55:16.401Z"
+    }
+]

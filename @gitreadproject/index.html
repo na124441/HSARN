@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSARN LITE - Tactical Command</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Background Effects -->
+    <div class="bg-grid"></div>
+    <div class="bg-radar"></div>
+
+    <!-- Header -->
+    <header class="top-navbar">
+        <div class="logo">
+            <i class="fa-solid fa-layer-group"></i> HSARN LITE
+        </div>
+        <div class="status-wrapper">
+            <div class="status-indicator">
+                <div class="pulse"></div> API CONNECTED
+            </div>
+            <div class="time-display" id="clock">00:00:00</div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div id="app-container">
+        
+        <!-- Left Column: Controls & Input -->
+        <div class="column col-left">
+            <div class="glass-panel" style="flex: 1;">
+                <div class="panel-header">
+                    <i class="fa-solid fa-tower-broadcast"></i> Data Ingestion
+                </div>
+                <form id="ingest-form">
+                    <div class="form-group">
+                        <label>Sensor ID</label>
+                        <input type="text" id="sensor_id" value="SNR-A01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Sensor Type</label>
+                        <select id="sensor_type">
+                            <option value="thermal">Thermal Array</option>
+                            <option value="seismic">Seismic Node</option>
+                            <option value="chemical">Toxicity Scanner</option>
+                            <option value="radiation">Radiation Monitor</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Threat Level (0.0 - 1.0)</label>
+                        <input type="number" id="sensor_value" step="0.1" min="0" max="1" value="0.2" required>
+                    </div>
+                    <button type="submit" class="btn-modern" style="margin-top: 10px;">
+                        <i class="fa-solid fa-upload"></i> Transmit Data
+                    </button>
+                </form>
+
+                <div class="panel-header" style="margin-top: 30px;">
+                    <i class="fa-solid fa-microchip"></i> Task Execution
+                </div>
+                <button type="button" id="btn-trigger-tasking" class="btn-modern">
+                    <i class="fa-solid fa-bolt"></i> Generate Autonomy Plan
+                </button>
+            </div>
+        </div>
+
+        <!-- Middle Column: Map/Radar View -->
+        <div class="column col-main">
+            <div class="glass-panel" style="flex: 1; justify-content: space-between;">
+                <div class="panel-header">
+                    <i class="fa-solid fa-radar"></i> Local Sector Radar
+                </div>
+                <div class="viz-container" id="radar-screen">
+                    <div class="radar-ring"></div>
+                    <div class="radar-ring"></div>
+                    <div class="radar-ring"></div>
+                    <div class="radar-origin"></div>
+                    <!-- Nodes injected here -->
+                </div>
+                
+                <div class="metric-grid" style="margin-top: 20px;">
+                    <div class="metric-box">
+                        <div class="metric-label">ACTIVE NODES</div>
+                        <div class="metric-value" id="stat-nodes">0</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">SYSTEM RISK</div>
+                        <div class="metric-value" id="stat-risk">15%</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">FLEET ASSETS</div>
+                        <div class="metric-value">4</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">LAST UPDATE</div>
+                        <div class="metric-value"><span id="stat-ping" style="font-size: 14px; font-weight: normal;">Just now</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Task Feed -->
+        <div class="column col-right">
+            <div class="glass-panel" style="flex: 1;">
+                <div class="panel-header">
+                    <i class="fa-solid fa-list-check"></i> Tactical Instructions
+                </div>
+                <div class="task-feed" id="autonomy-feed">
+                    <div style="text-align: center; color: var(--text-muted); margin-top: 20px; font-family: var(--font-mono); font-size: 12px; font-style: italic;">
+                        Waiting for autonomy directives...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>

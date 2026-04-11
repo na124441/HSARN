@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSARN Control Deck</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        .control-panel {
+            padding: 15px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        .log-panel {
+            background: rgba(0,0,0,0.5);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            font-size: 12px;
+            height: 400px;
+            overflow-y: scroll;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 12px;
+            font-family: var(--font-heading);
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        .btn:hover { background: rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body style="background-image: linear-gradient(rgba(79, 135, 135, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(79, 135, 135, 0.05) 1px, transparent 1px); background-size: 30px 30px; font-family: var(--font-body); padding: 20px;">
+    <h1 style="font-family: var(--font-heading); color: var(--primary-color);">HSARN Control Deck</h1>
+
+    <div class="control-panel">
+        <button id="start-btn" class="btn">Start Service</button>
+        <button id="stop-btn" class="btn">Stop Service</button>
+    </div>
+
+    <div id="log-output" class="log-panel">
+        <div>Welcome to the HSARN Control Deck. Click 'Start Service' to begin.</div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const logOutput = document.getElementById('log-output');
+
+        startBtn.addEventListener('click', () => {
+            window.electronAPI.startPython();
+        });
+
+        stopBtn.addEventListener('click', () => {
+            window.electronAPI.stopPython();
+        });
+
+        window.electronAPI.onLogMessage((message) => {
+            const logLine = document.createElement('div');
+            logLine.textContent = message;
+            logOutput.appendChild(logLine);
+            logOutput.scrollTop = logOutput.scrollHeight; // Auto-scroll
+        });
+    </script>
+</body>
+</html>
